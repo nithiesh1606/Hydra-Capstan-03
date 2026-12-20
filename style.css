@@ -615,4 +615,33 @@ body {
   .objective {
     display: none;
   }
+
+  .complete-card .hazard-actions,
+  #gameover-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .training-tip {
+    width: calc(100% - 20px);
+    bottom: 16px;
+    grid-template-columns: 118px 1fr;
+  }
+
+  .instructions-card {
+    width: 92vw;
+  }
+
+  .instruction-row {
+    grid-template-columns: 82px 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
