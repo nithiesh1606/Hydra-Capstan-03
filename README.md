@@ -67,6 +67,11 @@ five angled bumper walls, stronger horizontal and crossflow currents, and
 three silted floodgate hazards. Eight ratchet stages guide the barge through
 the upper and lower lanes to both targets.
 
+Level 2 also provides two independent barges, each with its own chain,
+destination, ratchet progress, and completion state. Press 1 or 2, or click
+a barge, to select it. Completing one barge leaves it secured while the other
+can continue toward its target.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:
