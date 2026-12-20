@@ -32,6 +32,7 @@ let bumperEffects = [];
 let reboundCount = 0;
 let reboundMessage = "";
 let reboundMessageTime = 0;
+let levelLost = false;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -383,6 +384,8 @@ function resetBarge() {
   reboundCount = 0;
   reboundMessage = "";
   reboundMessageTime = 0;
+  levelLost = false;
+  document.getElementById("hazard-overlay").classList.remove("active");
 }
 
 function getBargeDestination() {
@@ -390,6 +393,111 @@ function getBargeDestination() {
     x: viewWidth * 0.66,
     y: viewHeight * 0.48,
   };
+}
+
+function getFloodgateHazards() {
+  return [
+    {
+      x: viewWidth * 0.27,
+      y: viewHeight * 0.52,
+      width: viewWidth * 0.105,
+      height: viewHeight * 0.20,
+      label: "SILT LOCK A",
+    },
+    {
+      x: viewWidth * 0.70,
+      y: viewHeight * 0.36,
+      width: viewWidth * 0.09,
+      height: viewHeight * 0.18,
+      label: "SILT LOCK B",
+    },
+  ];
+}
+
+function drawFloodgateHazards(time) {
+  if (activeScreen !== "game") return;
+
+  getFloodgateHazards().forEach((hazard, index) => {
+    const pulse = 0.5 + Math.sin(time * 0.006 + index) * 0.5;
+    context.save();
+
+    context.fillStyle = `rgba(122, 71, 47, ${0.72 + pulse * 0.10})`;
+    context.strokeStyle = `rgba(236, 151, 87, ${0.72 + pulse * 0.28})`;
+    context.lineWidth = 3;
+    roundedRect(context, hazard.x, hazard.y, hazard.width, hazard.height, 5);
+    context.fill();
+    context.stroke();
+
+    context.strokeStyle = `rgba(255, 188, 112, ${0.38 + pulse * 0.42})`;
+    context.lineWidth = 2;
+    context.setLineDash([6, 5]);
+    context.lineDashOffset = -(time * 0.018) % 11;
+    roundedRect(
+      context,
+      hazard.x - 8 - pulse * 3,
+      hazard.y - 8 - pulse * 3,
+      hazard.width + 16 + pulse * 6,
+      hazard.height + 16 + pulse * 6,
+      8
+    );
+    context.stroke();
+    context.setLineDash([]);
+
+    context.fillStyle = "#ad7551";
+    for (let row = 0; row < 4; row++) {
+      const sy = hazard.y + 12 + row * hazard.height / 5;
+      for (let column = 0; column < 5; column++) {
+        const sx = hazard.x + 8 + column * hazard.width / 5;
+        context.beginPath();
+        context.arc(sx, sy + Math.sin(time * 0.003 + row + column) * 2, 2.5, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    context.fillStyle = "#efb56f";
+    context.beginPath();
+    context.moveTo(hazard.x + hazard.width / 2 - 8, hazard.y - 18);
+    context.lineTo(hazard.x + hazard.width / 2 + 8, hazard.y - 18);
+    context.lineTo(hazard.x + hazard.width / 2, hazard.y - 32);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#352419";
+    context.font = "700 9px 'Segoe UI', sans-serif";
+    context.textAlign = "center";
+    context.fillText("!", hazard.x + hazard.width / 2, hazard.y - 22);
+
+    context.fillStyle = "#f0c18a";
+    context.font = "700 8px 'Segoe UI', sans-serif";
+    context.fillText(hazard.label, hazard.x + hazard.width / 2, hazard.y + hazard.height + 14);
+    context.restore();
+  });
+}
+
+function bargeTouchesFloodgate() {
+  if (levelLost) return true;
+  const halfWidth = bargePosition.width * 0.5;
+  const halfHeight = bargePosition.height * 0.5;
+  const left = bargePosition.x - halfWidth;
+  const right = bargePosition.x + halfWidth;
+  const top = bargePosition.y - halfHeight;
+  const bottom = bargePosition.y + halfHeight;
+
+  return getFloodgateHazards().some((hazard) =>
+    right > hazard.x &&
+    left < hazard.x + hazard.width &&
+    bottom > hazard.y &&
+    top < hazard.y + hazard.height
+  );
+}
+
+function triggerFloodgateLoss() {
+  if (levelLost) return;
+  levelLost = true;
+  bargePosition.activated = false;
+  bargePosition.vx = 0;
+  bargePosition.vy = 0;
+  document.getElementById("hazard-overlay").classList.add("active");
+  playTone(62, 0.42);
 }
 
 function getCurrentZones() {
@@ -1167,6 +1275,7 @@ function render(time) {
   drawCurrentIndicators(time);
   drawIndirectRoute();
   drawBumperWalls(time);
+  drawFloodgateHazards(time);
   drawBargeDestination(time);
   drawAnchorChains();
   drawBarge(time);
@@ -1245,7 +1354,7 @@ function getCapstanPosition() {
 }
 
 function activateCapstan() {
-  if (activeScreen !== "game" || ratchetClicks >= 6) return false;
+  if (activeScreen !== "game" || levelLost || ratchetClicks >= 6) return false;
 
   const capstan = getCapstanPosition();
   const distance = Math.hypot(playerPosition.x - capstan.x, playerPosition.y - capstan.y);
@@ -1294,6 +1403,14 @@ document.querySelectorAll("[data-back]").forEach((button) => {
   button.addEventListener("click", () => showScreen(button.dataset.back));
 });
 
+document.getElementById("retry-button").addEventListener("click", () => {
+  startLevel(1);
+});
+
+document.getElementById("hazard-menu-button").addEventListener("click", () => {
+  showScreen("menu");
+});
+
 document.getElementById("sound-button").addEventListener("click", (event) => {
   soundEnabled = !soundEnabled;
   event.currentTarget.setAttribute("aria-pressed", String(soundEnabled));
@@ -1334,7 +1451,7 @@ window.addEventListener("keyup", (event) => {
 });
 
 function updatePlayerMovement(deltaSeconds) {
-  if (activeScreen !== "game") return;
+  if (activeScreen !== "game" || levelLost) return;
   if (!deltaSeconds) return;
 
   let inputX = 0;
@@ -1406,6 +1523,11 @@ function updatePlayerMovement(deltaSeconds) {
     }
 
     resolveBargeBumperCollision(previousX, previousY);
+
+    if (bargeTouchesFloodgate()) {
+      triggerFloodgateLoss();
+      return;
+    }
 
     const finalDistance = Math.hypot(targetX - bargePosition.x, targetY - bargePosition.y);
     if (finalDistance > 2) {

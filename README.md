@@ -37,6 +37,10 @@ The Level 1 route intentionally bends away from the gate and uses staged
 ratchet targets. Rebounds are counted as successful direction changes and show
 a clear on-screen confirmation.
 
+Silted floodgate locks mark dangerous lock zones in Level 1. Animated amber
+warnings identify each hazard. Barge contact triggers an immediate losing
+state with retry and main-menu controls.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

@@ -333,6 +333,76 @@ body {
   display: none;
 }
 
+.hazard-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  background: rgba(3, 10, 14, 0.68);
+  backdrop-filter: blur(5px);
+}
+
+.hazard-overlay.active {
+  display: flex;
+}
+
+.hazard-card {
+  width: min(420px, 86vw);
+  border: 1px solid rgba(220, 150, 91, 0.68);
+  border-top: 3px solid #d89c62;
+  background: rgba(18, 27, 27, 0.96);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62);
+  padding: 28px;
+  text-align: center;
+}
+
+.hazard-kicker {
+  color: #dca66e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.hazard-card h2 {
+  margin: 12px 0 8px;
+  color: #f1d2a8;
+  font-family: Georgia, serif;
+  letter-spacing: 4px;
+}
+
+.hazard-card p {
+  color: #aab6ad;
+  font-size: 13px;
+}
+
+.hazard-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.hazard-actions button {
+  min-height: 42px;
+  border: 1px solid rgba(180, 139, 92, 0.52);
+  border-radius: 3px;
+  background: #20332f;
+  color: #d9dfd5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+}
+
+.hazard-actions button:hover,
+.hazard-actions button:focus-visible {
+  outline: none;
+  border-color: #dfb77d;
+  background: #31443e;
+}
+
 @media (max-width: 600px) {
   .title-panel {
     width: 86vw;
