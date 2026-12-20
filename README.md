@@ -56,6 +56,10 @@ Begin with an on-screen capstan tutorial, then use E, Space, mouse, or Enter
 while near the mechanism. Use the marked angled bumpers to turn the barge
 without excessive difficulty.
 
+Level 1 completion is reached at the sixth ratchet stage. The destination
+shows a success animation and the completion panel provides Next Level,
+Restart Level, and Main Menu controls.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

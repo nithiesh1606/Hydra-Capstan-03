@@ -523,6 +523,10 @@ body {
   border-top-color: #77d3c7;
 }
 
+.complete-card .hazard-actions {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .training-tip {
   position: absolute;
   left: 50%;

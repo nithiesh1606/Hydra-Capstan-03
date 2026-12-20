@@ -40,6 +40,9 @@ let pausedElapsedBeforePause = 0;
 let lastCapstanInteraction = -Infinity;
 let levelComplete = false;
 let trainingTipDismissed = false;
+let levelOneCompleted = false;
+let successAnimationTime = 0;
+let successParticles = [];
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -393,6 +396,8 @@ function resetBarge() {
   reboundMessageTime = 0;
   levelLost = false;
   gamePaused = false;
+  successAnimationTime = 0;
+  successParticles = [];
   pausedElapsedBeforePause = 0;
   lastCapstanInteraction = -Infinity;
   levelComplete = false;
@@ -414,14 +419,14 @@ function getBargeDestination() {
 function getFloodgateHazards() {
   return [
     {
-      x: viewWidth * 0.27,
+      x: viewWidth * 0.14,
       y: viewHeight * 0.52,
-      width: viewWidth * 0.105,
+      width: viewWidth * 0.055,
       height: viewHeight * 0.20,
       label: "SILT LOCK A",
     },
     {
-      x: viewWidth * 0.70,
+      x: viewWidth * 0.84,
       y: viewHeight * 0.36,
       width: viewWidth * 0.09,
       height: viewHeight * 0.18,
@@ -509,6 +514,19 @@ function bargeTouchesFloodgate() {
 function triggerLevelComplete() {
   if (levelComplete || levelLost) return;
   levelComplete = true;
+  levelOneCompleted = true;
+  buildLevelGrid();
+  successAnimationTime = 1.8;
+  successParticles = Array.from({ length: 24 }, (_, index) => {
+    const angle = (Math.PI * 2 * index) / 24;
+    return {
+      x: getBargeDestination().x,
+      y: getBargeDestination().y,
+      vx: Math.cos(angle) * (18 + (index % 5) * 5),
+      vy: Math.sin(angle) * (18 + (index % 5) * 5),
+      life: 1,
+    };
+  });
   bargePosition.activated = false;
   bargePosition.vx = 0;
   bargePosition.vy = 0;
@@ -1118,6 +1136,39 @@ function updateGameplayHud() {
   document.getElementById("hud-progress-fill").style.width = `${objectiveProgress}%`;
 }
 
+function drawSuccessAnimation(deltaSeconds) {
+  if (successAnimationTime > 0) {
+    successAnimationTime = Math.max(0, successAnimationTime - deltaSeconds);
+  }
+
+  successParticles.forEach((particle) => {
+    particle.x += particle.vx * deltaSeconds;
+    particle.y += particle.vy * deltaSeconds;
+    particle.vx *= 0.985;
+    particle.vy *= 0.985;
+    particle.life = Math.max(0, particle.life - deltaSeconds * 0.55);
+
+    context.save();
+    context.globalAlpha = particle.life;
+    context.fillStyle = particle.life > 0.55 ? "#b9eadf" : "#d8b56f";
+    context.beginPath();
+    context.arc(particle.x, particle.y, 2.5 + particle.life * 2, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  });
+
+  if (levelComplete) {
+    const destination = getBargeDestination();
+    context.save();
+    context.strokeStyle = `rgba(119, 211, 199, ${0.35 + Math.sin(performance.now() * 0.008) * 0.25})`;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(destination.x, destination.y, 42 + successAnimationTime * 10, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+}
+
 function drawReboundFeedback() {
   if (activeScreen !== "game" || reboundMessageTime <= 0) return;
 
@@ -1372,6 +1423,7 @@ function render(time) {
   drawBargeDestination(time);
   drawAnchorChains();
   drawBarge(time);
+  drawSuccessAnimation(deltaSeconds);
   drawCapstan();
   drawReboundFeedback();
   drawPlayer(time);
@@ -1474,7 +1526,7 @@ function activateCapstan() {
 function buildLevelGrid() {
   const levels = [
     { number: 1, name: "CALM AQUEDUCT TRAINING", unlocked: true },
-    { number: 2, name: "NIGHT CURRENT", unlocked: false },
+    { number: 2, name: "NIGHT CURRENT", unlocked: levelOneCompleted },
     { number: 3, name: "LOCKED DISTRICT", unlocked: false },
   ];
   const grid = document.getElementById("level-grid");
@@ -1523,6 +1575,10 @@ document.getElementById("pause-menu-button").addEventListener("click", () => {
 
 document.getElementById("replay-button").addEventListener("click", () => {
   startLevel(1);
+});
+
+document.getElementById("next-level-button").addEventListener("click", () => {
+  startLevel(2);
 });
 
 document.getElementById("complete-menu-button").addEventListener("click", () => {
@@ -1635,6 +1691,16 @@ function updatePlayerMovement(deltaSeconds) {
 
   if (bargePosition.activated) {
     const destination = getBargeDestination();
+    if (ratchetClicks >= 6) {
+      bargePosition.x = destination.x;
+      bargePosition.y = destination.y;
+      bargePosition.vx = 0;
+      bargePosition.vy = 0;
+      bargePosition.activated = false;
+      triggerLevelComplete();
+      updatePlayerMarker();
+      return;
+    }
     const routeTarget = getIndirectRouteStage(ratchetClicks);
     const targetX = routeTarget.x;
     const targetY = routeTarget.y;
@@ -1678,9 +1744,7 @@ function updatePlayerMovement(deltaSeconds) {
       bargePosition.activated = false;
       bargePosition.x = targetX;
       bargePosition.y = targetY;
-      if (ratchetClicks >= 6 &&
-          Math.hypot(getBargeDestination().x - bargePosition.x,
-                     getBargeDestination().y - bargePosition.y) < 3) {
+      if (ratchetClicks >= 6) {
         triggerLevelComplete();
       }
     }
