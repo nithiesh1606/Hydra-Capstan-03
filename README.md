@@ -72,6 +72,11 @@ destination, ratchet progress, and completion state. Press 1 or 2, or click
 a barge, to select it. Completing one barge leaves it secured while the other
 can continue toward its target.
 
+Level 2 now includes eight angled bumper walls across two planned rebound
+routes. Strong upper and lower crosscurrents require staged planning, and
+numbered checkpoints show the multi-collision path. A short rebound-chain
+indicator gives visual timing feedback without extra movement penalties.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

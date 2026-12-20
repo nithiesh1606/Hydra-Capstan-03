@@ -45,6 +45,8 @@ let successAnimationTime = 0;
 let successParticles = [];
 let levelTwoBarges = [];
 let selectedBargeIndex = 0;
+let reboundTimingWindow = 0;
+let reboundTimingState = "READY";
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -454,6 +456,8 @@ function resetBarge() {
   trainingTipDismissed = false;
   selectedBargeIndex = 0;
   levelTwoBarges = [];
+  reboundTimingWindow = 0;
+  reboundTimingState = "READY";
   if (currentLevelNumber === 2) {
     levelTwoBarges = [
       {
@@ -681,9 +685,9 @@ function getCurrentZones() {
         y: viewHeight * 0.32,
         width: viewWidth * 0.70,
         height: viewHeight * 0.16,
-        vx: 10,
-        vy: -3,
-        strength: "STRONG",
+        vx: 15,
+        vy: -5,
+        strength: "STRONG UP",
         angle: -0.16,
         dangerous: true,
       },
@@ -692,8 +696,8 @@ function getCurrentZones() {
         y: viewHeight * 0.56,
         width: viewWidth * 0.68,
         height: viewHeight * 0.18,
-        vx: -7,
-        vy: 4,
+        vx: -11,
+        vy: 7,
         strength: "CROSSFLOW",
         angle: 0.22,
         dangerous: true,
@@ -730,10 +734,13 @@ function getBumperWalls() {
   if (currentLevelNumber === 2) {
     return [
       { x: viewWidth * 0.34, y: viewHeight * 0.42, length: Math.max(82, viewWidth * 0.09), angle: 0.68 },
-      { x: viewWidth * 0.52, y: viewHeight * 0.64, length: Math.max(92, viewWidth * 0.11), angle: -0.58 },
+      { x: viewWidth * 0.46, y: viewHeight * 0.56, length: Math.max(92, viewWidth * 0.11), angle: -0.58 },
       { x: viewWidth * 0.58, y: viewHeight * 0.34, length: Math.max(78, viewWidth * 0.09), angle: -0.72 },
-      { x: viewWidth * 0.72, y: viewHeight * 0.50, length: Math.max(88, viewWidth * 0.10), angle: 0.64 },
+      { x: viewWidth * 0.62, y: viewHeight * 0.68, length: Math.max(88, viewWidth * 0.10), angle: 0.64 },
+      { x: viewWidth * 0.72, y: viewHeight * 0.50, length: Math.max(88, viewWidth * 0.10), angle: -0.42 },
       { x: viewWidth * 0.82, y: viewHeight * 0.70, length: Math.max(74, viewWidth * 0.08), angle: -0.34 },
+      { x: viewWidth * 0.66, y: viewHeight * 0.24, length: Math.max(70, viewWidth * 0.08), angle: 0.48 },
+      { x: viewWidth * 0.86, y: viewHeight * 0.46, length: Math.max(72, viewWidth * 0.08), angle: 0.78 },
     ];
   }
   return [
@@ -795,6 +802,61 @@ function drawIndirectRoute() {
   if (activeScreen !== "game") return;
 
   context.save();
+  if (currentLevelNumber === 2) {
+    const routes = [
+      {
+        color: "rgba(119, 211, 199, 0.48)",
+        label: "TARGET A",
+        points: [
+          [0.18, 0.34], [0.34, 0.42], [0.46, 0.56], [0.58, 0.34],
+          [0.66, 0.24], [0.72, 0.50], [0.78, 0.34],
+        ],
+      },
+      {
+        color: "rgba(214, 168, 103, 0.50)",
+        label: "TARGET B",
+        points: [
+          [0.18, 0.64], [0.34, 0.58], [0.46, 0.56], [0.62, 0.68],
+          [0.72, 0.50], [0.82, 0.70], [0.78, 0.64],
+        ],
+      },
+    ];
+
+    routes.forEach((route, routeIndex) => {
+      context.strokeStyle = route.color;
+      context.fillStyle = route.color;
+      context.lineWidth = 2;
+      context.setLineDash([7, 7]);
+      context.beginPath();
+      route.points.forEach((point, pointIndex) => {
+        const x = viewWidth * point[0];
+        const y = viewHeight * point[1];
+        if (pointIndex === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      });
+      context.stroke();
+      context.setLineDash([]);
+      route.points.forEach((point, pointIndex) => {
+        if (pointIndex === 0 || pointIndex === route.points.length - 1) return;
+        context.beginPath();
+        context.arc(viewWidth * point[0], viewHeight * point[1], 7, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#08202a";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.font = "700 7px 'Segoe UI', sans-serif";
+        context.fillText(String(pointIndex), viewWidth * point[0], viewHeight * point[1]);
+        context.fillStyle = route.color;
+      });
+      context.fillStyle = routeIndex === 0 ? "#9fd6ca" : "#dfb77d";
+      context.textAlign = "center";
+      context.font = "700 8px 'Segoe UI', sans-serif";
+      context.fillText(route.label, viewWidth * route.points.at(-1)[0], viewHeight * route.points.at(-1)[1] - 24);
+    });
+    context.restore();
+    return;
+  }
+
   context.strokeStyle = "rgba(191, 224, 197, 0.42)";
   context.fillStyle = "rgba(191, 224, 197, 0.72)";
   context.lineWidth = 1.5;
@@ -1471,22 +1533,44 @@ function drawSuccessAnimation(deltaSeconds) {
 }
 
 function drawReboundFeedback() {
-  if (activeScreen !== "game" || reboundMessageTime <= 0) return;
+  if (activeScreen !== "game") return;
 
-  const alpha = Math.min(1, reboundMessageTime * 2);
-  context.save();
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillStyle = `rgba(5, 21, 29, ${0.82 * alpha})`;
-  roundedRect(context, viewWidth * 0.5 - 130, viewHeight * 0.18, 260, 42, 6);
-  context.fill();
-  context.strokeStyle = `rgba(119, 211, 199, ${alpha})`;
-  context.lineWidth = 2;
-  context.stroke();
-  context.fillStyle = `rgba(205, 238, 229, ${alpha})`;
-  context.font = "700 12px 'Segoe UI', sans-serif";
-  context.fillText(reboundMessage, viewWidth * 0.5, viewHeight * 0.18 + 21);
-  context.restore();
+  if (reboundMessageTime > 0) {
+    const alpha = Math.min(1, reboundMessageTime * 2);
+    context.save();
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillStyle = `rgba(5, 21, 29, ${0.82 * alpha})`;
+    roundedRect(context, viewWidth * 0.5 - 130, viewHeight * 0.18, 260, 42, 6);
+    context.fill();
+    context.strokeStyle = `rgba(119, 211, 199, ${alpha})`;
+    context.lineWidth = 2;
+    context.stroke();
+    context.fillStyle = `rgba(205, 238, 229, ${alpha})`;
+    context.font = "700 12px 'Segoe UI', sans-serif";
+    context.fillText(reboundMessage, viewWidth * 0.5, viewHeight * 0.18 + 21);
+    context.restore();
+  }
+
+  if (currentLevelNumber === 2 && reboundTimingWindow > 0) {
+    context.save();
+    const x = viewWidth * 0.5;
+    const y = viewHeight * 0.27;
+    context.strokeStyle = "rgba(119, 211, 199, 0.25)";
+    context.lineWidth = 5;
+    context.beginPath();
+    context.arc(x, y, 18, 0, Math.PI * 2);
+    context.stroke();
+    context.strokeStyle = "#d7b778";
+    context.beginPath();
+    context.arc(x, y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * reboundTimingWindow / 1.6);
+    context.stroke();
+    context.fillStyle = "#d7e5df";
+    context.textAlign = "center";
+    context.font = "700 7px 'Segoe UI', sans-serif";
+    context.fillText(reboundTimingState, x, y - 25);
+    context.restore();
+  }
 }
 
 function getBankColliders() {
@@ -1576,6 +1660,10 @@ function resolveBargeBumperCollision(previousX, previousY) {
         reboundCount += 1;
         reboundMessage = "SUCCESSFUL REBOUND";
         reboundMessageTime = 1.2;
+        if (currentLevelNumber === 2) {
+          reboundTimingWindow = 1.6;
+          reboundTimingState = "CHAIN WINDOW";
+        }
       }
 
       bumperEffects.push({
@@ -1704,6 +1792,10 @@ function render(time) {
   });
   if (reboundMessageTime > 0) {
     reboundMessageTime = Math.max(0, reboundMessageTime - deltaSeconds);
+  }
+  if (reboundTimingWindow > 0) {
+    reboundTimingWindow = Math.max(0, reboundTimingWindow - deltaSeconds);
+    if (reboundTimingWindow === 0) reboundTimingState = "READY";
   }
   chainPulse = Math.sin(time * (capstanActivated ? 0.012 : 0.004)) *
     (0.5 + chainTension * 2);
