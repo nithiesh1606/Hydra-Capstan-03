@@ -13,6 +13,10 @@ The Level 1 environment contains four connected aqueduct channels, animated
 water, canal posts and boundaries, wooden crossings, stone structures, reeds,
 and lily pads. Platforms and stone structures add physical collision obstacles.
 
+Level 1 also includes a heavy cargo barge with a defined starting point and
+destination. The barge remains stationary until the operator reaches the
+capstan and presses E or Enter.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

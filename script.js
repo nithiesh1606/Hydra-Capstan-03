@@ -21,6 +21,8 @@ let soundEnabled = true;
 let audioContext = null;
 let previousFrameTime = 0;
 let playerPosition = { x: 0, y: 0, vx: 0, vy: 0, radius: 15, facing: 1 };
+let bargePosition = { x: 0, y: 0, width: 0, height: 0, activated: false };
+let capstanActivated = false;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -352,6 +354,143 @@ function drawStoneStructures(time) {
   });
 }
 
+function resetBarge() {
+  bargePosition = {
+    x: viewWidth * 0.42,
+    y: viewHeight * 0.48,
+    width: Math.max(118, Math.min(190, viewWidth * 0.14)),
+    height: Math.max(48, Math.min(68, viewHeight * 0.075)),
+    activated: false,
+  };
+  capstanActivated = false;
+}
+
+function getBargeDestination() {
+  return {
+    x: viewWidth * 0.66,
+    y: viewHeight * 0.48,
+  };
+}
+
+function drawBargeDestination(time) {
+  if (!activeScreen) return;
+  const destination = getBargeDestination();
+  context.save();
+  context.translate(destination.x, destination.y);
+  context.strokeStyle = `rgba(119, 211, 199, ${0.38 + Math.sin(time * 0.003) * 0.12})`;
+  context.lineWidth = 2;
+  context.setLineDash([8, 7]);
+  context.strokeRect(
+    -bargePosition.width * 0.5 - 8,
+    -bargePosition.height * 0.5 - 8,
+    bargePosition.width + 16,
+    bargePosition.height + 16
+  );
+  context.setLineDash([]);
+  context.restore();
+}
+
+function drawBarge(time) {
+  if (activeScreen !== "game") return;
+
+  const x = bargePosition.x;
+  const y = bargePosition.y;
+  const width = bargePosition.width;
+  const height = bargePosition.height;
+  const wake = bargePosition.activated ? Math.sin(time * 0.008) * 2 : 0;
+
+  context.save();
+  context.translate(x, y);
+
+  context.fillStyle = "rgba(5, 18, 24, 0.42)";
+  context.beginPath();
+  context.ellipse(0, height * 0.43, width * 0.58, height * 0.18, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#26383a";
+  context.strokeStyle = "#91aaa3";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(-width * 0.5, -height * 0.32);
+  context.lineTo(width * 0.42, -height * 0.32);
+  context.lineTo(width * 0.5, -height * 0.12);
+  context.lineTo(width * 0.44, height * 0.36);
+  context.lineTo(-width * 0.44, height * 0.36);
+  context.lineTo(-width * 0.5, -height * 0.12);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#4a3b2b";
+  context.beginPath();
+  context.moveTo(-width * 0.43, -height * 0.31);
+  context.lineTo(width * 0.36, -height * 0.31);
+  context.lineTo(width * 0.32, -height * 0.12);
+  context.lineTo(-width * 0.38, -height * 0.12);
+  context.closePath();
+  context.fill();
+
+  context.strokeStyle = "#816a4a";
+  context.lineWidth = 2;
+  for (let px = -width * 0.36; px < width * 0.34; px += 18) {
+    context.beginPath();
+    context.moveTo(px, -height * 0.3);
+    context.lineTo(px - 4, -height * 0.12);
+    context.stroke();
+  }
+
+  context.fillStyle = "#9d7a50";
+  context.fillRect(-width * 0.16, -height * 0.62, width * 0.32, height * 0.31);
+  context.strokeStyle = "#d0b47b";
+  context.lineWidth = 2;
+  context.strokeRect(-width * 0.16, -height * 0.62, width * 0.32, height * 0.31);
+
+  context.fillStyle = "#16292b";
+  context.fillRect(-width * 0.11, -height * 0.55, width * 0.22, height * 0.13);
+  context.fillStyle = "#86cfc1";
+  context.fillRect(-width * 0.07, -height * 0.52, width * 0.14, height * 0.06);
+
+  context.strokeStyle = "rgba(180, 211, 201, 0.65)";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-width * 0.58, height * 0.48);
+  context.quadraticCurveTo(-width * 0.72, height * 0.56 + wake, -width * 0.82, height * 0.48);
+  context.moveTo(width * 0.56, height * 0.48);
+  context.quadraticCurveTo(width * 0.72, height * 0.56 - wake, width * 0.82, height * 0.48);
+  context.stroke();
+
+  context.restore();
+}
+
+function drawCapstan() {
+  if (activeScreen !== "game") return;
+  const capstan = { x: viewWidth * 0.38, y: viewHeight * 0.72 };
+  context.save();
+  context.translate(capstan.x, capstan.y);
+  context.fillStyle = "#2b2e27";
+  context.strokeStyle = "#9c8060";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.arc(0, 0, 14, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  context.strokeStyle = "#c3a576";
+  context.lineWidth = 4;
+  context.beginPath();
+  context.moveTo(-10, -10);
+  context.lineTo(10, 10);
+  context.moveTo(10, -10);
+  context.lineTo(-10, 10);
+  context.stroke();
+
+  context.fillStyle = capstanActivated ? "#77d3c7" : "#6f7e73";
+  context.beginPath();
+  context.arc(0, 0, 4, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+}
+
 function drawAquaticDetails(time) {
   const reeds = [
     [0.05, 0.36], [0.08, 0.72], [0.26, 0.28],
@@ -480,6 +619,12 @@ function collidesWithWorld(x, y) {
     if (dx * dx + dy * dy < 1) return true;
   }
 
+  if (activeScreen === "game") {
+    const dx = (x - bargePosition.x) / (bargePosition.width * 0.5 + radius);
+    const dy = (y - bargePosition.y) / (bargePosition.height * 0.5 + radius);
+    if (dx * dx + dy * dy < 1) return true;
+  }
+
   return false;
 }
 
@@ -560,6 +705,9 @@ function render(time) {
   drawStoneStructures(time);
   drawAquaticDetails(time);
   drawGates();
+  drawBargeDestination(time);
+  drawBarge(time);
+  drawCapstan();
   drawHud();
   drawPlayer(time);
   animationFrame = window.requestAnimationFrame(render);
@@ -613,6 +761,7 @@ function startLevel(levelNumber) {
     radius: 15,
     facing: 1,
   };
+  resetBarge();
   document.getElementById("level-label").textContent = `LEVEL ${levelNumber}`;
   document.getElementById("mission-label").textContent =
     levelNumber === 1 ? "BRAIDED APPROACH" : "CANAL " + levelNumber;
@@ -679,6 +828,15 @@ window.addEventListener("keydown", (event) => {
   if (key === "escape" && activeScreen !== "menu") {
     showScreen("menu");
   }
+  if ((key === "e" || key === "enter") && activeScreen === "game") {
+    const capstan = { x: viewWidth * 0.38, y: viewHeight * 0.72 };
+    const distance = Math.hypot(playerPosition.x - capstan.x, playerPosition.y - capstan.y);
+    if (distance < 48 && !capstanActivated) {
+      capstanActivated = true;
+      bargePosition.activated = true;
+      playTone(110, 0.18);
+    }
+  }
 });
 
 window.addEventListener("keyup", (event) => {
@@ -724,6 +882,22 @@ function updatePlayerMovement(deltaSeconds) {
     playerPosition.y = nextY;
   } else {
     playerPosition.vy = 0;
+  }
+
+  if (bargePosition.activated) {
+    const destination = getBargeDestination();
+    const dx = destination.x - bargePosition.x;
+    const dy = destination.y - bargePosition.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 2) {
+      const bargeSpeed = 18;
+      bargePosition.x += (dx / distance) * bargeSpeed * deltaSeconds;
+      bargePosition.y += (dy / distance) * bargeSpeed * deltaSeconds;
+    } else {
+      bargePosition.activated = false;
+      bargePosition.x = destination.x;
+      bargePosition.y = destination.y;
+    }
   }
 
   updatePlayerMarker();
