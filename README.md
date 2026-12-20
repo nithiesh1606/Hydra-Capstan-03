@@ -49,6 +49,13 @@ Level 1 includes a clean aquatic-style gameplay HUD showing level, player
 state, barge position and progress, capstan state, chain tension, current
 direction, elapsed timer, and objective completion.
 
+## Level 1: Calm Aqueduct Training
+
+Haul one heavy barge through weak shifting currents to the marked destination.
+Begin with an on-screen capstan tutorial, then use E, Space, mouse, or Enter
+while near the mechanism. Use the marked angled bumpers to turn the barge
+without excessive difficulty.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

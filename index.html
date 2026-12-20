@@ -116,18 +116,33 @@
             <button id="hazard-menu-button" type="button">MAIN MENU</button>
           </div>
         </div>
-        <div id="pause-overlay" class="hazard-overlay pause-overlay" aria-live="polite">
-          <div class="hazard-card pause-card">
-            <span class="hazard-kicker">MISSION PAUSED</span>
-            <h2>CANAL HOLD</h2>
-            <p>Movement and capstan systems are suspended.</p>
-            <div class="hazard-actions">
-              <button id="resume-button" type="button">RESUME</button>
-              <button id="pause-menu-button" type="button">MAIN MENU</button>
-            </div>
-            <small>ESC to resume</small>
+      </div>
+      <div id="pause-overlay" class="hazard-overlay pause-overlay" aria-live="polite">
+        <div class="hazard-card pause-card">
+          <span class="hazard-kicker">MISSION PAUSED</span>
+          <h2>CANAL HOLD</h2>
+          <p>Movement and capstan systems are suspended.</p>
+          <div class="hazard-actions">
+            <button id="resume-button" type="button">RESUME</button>
+            <button id="pause-menu-button" type="button">MAIN MENU</button>
+          </div>
+          <small>ESC to resume</small>
+        </div>
+      </div>
+      <div id="complete-overlay" class="hazard-overlay" aria-live="polite">
+        <div class="hazard-card complete-card">
+          <span class="hazard-kicker">TRAINING COMPLETE</span>
+          <h2>CALM AQUEDUCT CLEARED</h2>
+          <p>The heavy barge reached the marked destination.</p>
+          <div class="hazard-actions">
+            <button id="replay-button" type="button">PLAY AGAIN</button>
+            <button id="complete-menu-button" type="button">MAIN MENU</button>
           </div>
         </div>
+      </div>
+      <div id="training-tip" class="training-tip">
+        <strong>CAPSTAN TRAINING</strong>
+        <span>Move near the capstan, then press E or Space to pull the barge.</span>
       </div>
     </section>
   </main>

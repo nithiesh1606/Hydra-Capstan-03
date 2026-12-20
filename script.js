@@ -38,6 +38,8 @@ let currentLevelNumber = 1;
 let gamePaused = false;
 let pausedElapsedBeforePause = 0;
 let lastCapstanInteraction = -Infinity;
+let levelComplete = false;
+let trainingTipDismissed = false;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -393,9 +395,13 @@ function resetBarge() {
   gamePaused = false;
   pausedElapsedBeforePause = 0;
   lastCapstanInteraction = -Infinity;
+  levelComplete = false;
+  trainingTipDismissed = false;
   levelStartTime = performance.now();
   document.getElementById("hazard-overlay").classList.remove("active");
   document.getElementById("pause-overlay").classList.remove("active");
+  document.getElementById("complete-overlay").classList.remove("active");
+  document.getElementById("training-tip").classList.remove("dismissed");
 }
 
 function getBargeDestination() {
@@ -498,6 +504,17 @@ function bargeTouchesFloodgate() {
     bottom > hazard.y &&
     top < hazard.y + hazard.height
   );
+}
+
+function triggerLevelComplete() {
+  if (levelComplete || levelLost) return;
+  levelComplete = true;
+  bargePosition.activated = false;
+  bargePosition.vx = 0;
+  bargePosition.vy = 0;
+  document.getElementById("training-tip").classList.add("dismissed");
+  document.getElementById("complete-overlay").classList.add("active");
+  playTone(330, 0.28);
 }
 
 function triggerFloodgateLoss() {
@@ -1057,6 +1074,8 @@ function updateGameplayHud() {
   const playerSpeed = Math.hypot(playerPosition.vx, playerPosition.vy);
   if (levelLost) {
     playerStatus = "LOCK LOST";
+  } else if (levelComplete) {
+    playerStatus = "MISSION CLEAR";
   } else if (playerSpeed > 12) {
     playerStatus = "MOVING";
   } else {
@@ -1078,7 +1097,7 @@ function updateGameplayHud() {
     `${String.fromCharCode(64 + bargeColumn)}${bargeRow} / ${Math.round(progress)}%`;
 
   document.getElementById("hud-capstan").textContent =
-    levelLost ? "LOCKED" : capstanActivated ? "ENGAGED" : "STANDBY";
+    levelLost ? "LOCKED" : levelComplete ? "COMPLETE" : capstanActivated ? "ENGAGED" : "STANDBY";
 
   const tension = Math.round((ratchetClicks / 6) * 100);
   document.getElementById("hud-tension").textContent = `${tension}%`;
@@ -1415,7 +1434,7 @@ function startLevel(levelNumber) {
   resetBarge();
   document.getElementById("level-label").textContent = `LEVEL ${levelNumber}`;
   document.getElementById("mission-label").textContent =
-    levelNumber === 1 ? "BRAIDED APPROACH" : "CANAL " + levelNumber;
+    levelNumber === 1 ? "CALM AQUEDUCT TRAINING" : "CANAL " + levelNumber;
   updatePlayerMarker();
   showScreen("game");
   playTone(260, 0.12);
@@ -1432,7 +1451,7 @@ function getCapstanPosition() {
 }
 
 function activateCapstan() {
-  if (activeScreen !== "game" || levelLost || ratchetClicks >= 6) return false;
+  if (activeScreen !== "game" || levelLost || levelComplete || ratchetClicks >= 6) return false;
   if (performance.now() - lastCapstanInteraction < 220) return false;
 
   const capstan = getCapstanPosition();
@@ -1446,13 +1465,15 @@ function activateCapstan() {
   mechanismFlash = 1;
   chainTension = 1;
   bargePosition.activated = true;
+  trainingTipDismissed = true;
+  document.getElementById("training-tip").classList.add("dismissed");
   playTone(110 + ratchetClicks * 18, 0.14);
   return true;
 }
 
 function buildLevelGrid() {
   const levels = [
-    { number: 1, name: "BRAIDED APPROACH", unlocked: true },
+    { number: 1, name: "CALM AQUEDUCT TRAINING", unlocked: true },
     { number: 2, name: "NIGHT CURRENT", unlocked: false },
     { number: 3, name: "LOCKED DISTRICT", unlocked: false },
   ];
@@ -1500,6 +1521,14 @@ document.getElementById("pause-menu-button").addEventListener("click", () => {
   showScreen("menu");
 });
 
+document.getElementById("replay-button").addEventListener("click", () => {
+  startLevel(1);
+});
+
+document.getElementById("complete-menu-button").addEventListener("click", () => {
+  showScreen("menu");
+});
+
 document.getElementById("sound-button").addEventListener("click", (event) => {
   soundEnabled = !soundEnabled;
   event.currentTarget.setAttribute("aria-pressed", String(soundEnabled));
@@ -1510,7 +1539,7 @@ document.getElementById("sound-button").addEventListener("click", (event) => {
 });
 
 function pauseGame() {
-  if (activeScreen !== "game" || levelLost) return;
+  if (activeScreen !== "game" || levelLost || levelComplete) return;
   gamePaused = true;
   pausedElapsedBeforePause = performance.now() - levelStartTime + pausedElapsedBeforePause;
   pressedKeys.clear();
@@ -1564,7 +1593,7 @@ window.addEventListener("keyup", (event) => {
 });
 
 function updatePlayerMovement(deltaSeconds) {
-  if (activeScreen !== "game" || levelLost || gamePaused) return;
+  if (activeScreen !== "game" || levelLost || levelComplete || gamePaused) return;
   if (!deltaSeconds) return;
 
   let inputX = 0;
@@ -1649,6 +1678,11 @@ function updatePlayerMovement(deltaSeconds) {
       bargePosition.activated = false;
       bargePosition.x = targetX;
       bargePosition.y = targetY;
+      if (ratchetClicks >= 6 &&
+          Math.hypot(getBargeDestination().x - bargePosition.x,
+                     getBargeDestination().y - bargePosition.y) < 3) {
+        triggerLevelComplete();
+      }
     }
   }
 
