@@ -47,6 +47,11 @@ let levelTwoBarges = [];
 let selectedBargeIndex = 0;
 let reboundTimingWindow = 0;
 let reboundTimingState = "READY";
+let levelTwoTimeLimit = 90;
+let levelTwoElapsed = 0;
+let levelTwoPenaltySeconds = 0;
+let floodgateWarning = "";
+let floodgateWarningTime = 0;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -289,6 +294,24 @@ function drawBanks() {
     }
     context.restore();
   });
+
+  const warning = getFloodgateWarning();
+  if (warning) {
+    context.save();
+    const warningClosing = warning === "FLOODGATES CLOSING";
+    context.fillStyle = warningClosing ? "rgba(109, 48, 32, 0.92)" : "rgba(25, 83, 76, 0.92)";
+    context.strokeStyle = warningClosing ? "#ed9d5e" : "#78ccb9";
+    context.lineWidth = 2;
+    roundedRect(context, viewWidth * 0.5 - 130, viewHeight * 0.22, 260, 34, 5);
+    context.fill();
+    context.stroke();
+    context.fillStyle = warningClosing ? "#ffd0a1" : "#bbecdf";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "700 10px 'Segoe UI', sans-serif";
+    context.fillText(warning, viewWidth * 0.5, viewHeight * 0.22 + 17);
+    context.restore();
+  }
 }
 
 function drawGates() {
@@ -458,6 +481,10 @@ function resetBarge() {
   levelTwoBarges = [];
   reboundTimingWindow = 0;
   reboundTimingState = "READY";
+  levelTwoElapsed = 0;
+  levelTwoPenaltySeconds = 0;
+  floodgateWarning = "";
+  floodgateWarningTime = 0;
   if (currentLevelNumber === 2) {
     levelTwoBarges = [
       {
@@ -489,6 +516,9 @@ function resetBarge() {
   }
   levelStartTime = performance.now();
   document.getElementById("hazard-overlay").classList.remove("active");
+  document.querySelector("#hazard-overlay h2").textContent = "BARGE LOST";
+  document.querySelector("#hazard-overlay p").textContent =
+    "The silted lock jammed the canal route.";
   document.getElementById("pause-overlay").classList.remove("active");
   document.getElementById("complete-overlay").classList.remove("active");
   document.getElementById("training-tip").classList.remove("dismissed");
@@ -515,26 +545,31 @@ function getBargeDestination() {
 
 function getFloodgateHazards() {
   if (currentLevelNumber === 2) {
+    const time = levelTwoElapsed;
     return [
       {
         x: viewWidth * 0.12,
-        y: viewHeight * 0.12,
+        y: viewHeight * (0.24 + Math.sin(time * 0.72) * 0.055),
         width: viewWidth * 0.050,
         height: viewHeight * 0.08,
         label: "UPPER LOCK",
+        phase: time * 0.72,
       },
       {
         x: viewWidth * 0.50,
-        y: viewHeight * 0.50,
+        y: viewHeight * (0.50 + Math.sin(time * 0.58 + 1.2) * 0.08),
         width: viewWidth * 0.055,
         height: viewHeight * 0.14,
         label: "SPLIT LOCK",
+        phase: time * 0.58 + 1.2,
       },
       {
         x: viewWidth * 0.88,
-        y: viewHeight * 0.74,
+        y: viewHeight * (0.68 + Math.sin(time * 0.82 + 2.4) * 0.06),
         width: viewWidth * 0.050,
+        height: viewHeight * 0.14,
         label: "LOWER LOCK",
+        phase: time * 0.82 + 2.4,
       },
     ];
   }
@@ -556,15 +591,38 @@ function getFloodgateHazards() {
   ];
 }
 
+function isFloodgateOpen(hazard) {
+  if (currentLevelNumber !== 2 || typeof hazard.phase !== "number") return true;
+  const normalized = ((hazard.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  return normalized < Math.PI * 1.08;
+}
+
+function getFloodgateWarning() {
+  if (currentLevelNumber !== 2) return null;
+  const cycle = levelTwoElapsed % 6;
+  if (cycle > 4.1 && cycle < 5.15) {
+    return "FLOODGATES CLOSING";
+  }
+  if (cycle >= 5.15 && cycle < 6) {
+    return "PASSAGE WINDOW ACTIVE";
+  }
+  return null;
+}
+
 function drawFloodgateHazards(time) {
   if (activeScreen !== "game") return;
 
   getFloodgateHazards().forEach((hazard, index) => {
     const pulse = 0.5 + Math.sin(time * 0.006 + index) * 0.5;
+    const open = isFloodgateOpen(hazard);
     context.save();
 
-    context.fillStyle = `rgba(122, 71, 47, ${0.72 + pulse * 0.10})`;
-    context.strokeStyle = `rgba(236, 151, 87, ${0.72 + pulse * 0.28})`;
+    context.fillStyle = open
+      ? `rgba(65, 112, 104, ${0.58 + pulse * 0.10})`
+      : `rgba(122, 71, 47, ${0.72 + pulse * 0.10})`;
+    context.strokeStyle = open
+      ? `rgba(119, 211, 199, ${0.58 + pulse * 0.20})`
+      : `rgba(236, 151, 87, ${0.72 + pulse * 0.28})`;
     context.lineWidth = 3;
     roundedRect(context, hazard.x, hazard.y, hazard.width, hazard.height, 5);
     context.fill();
@@ -624,12 +682,13 @@ function bargeTouchesFloodgate() {
   const top = bargePosition.y - halfHeight;
   const bottom = bargePosition.y + halfHeight;
 
-  return getFloodgateHazards().some((hazard) =>
-    right > hazard.x &&
-    left < hazard.x + hazard.width &&
-    bottom > hazard.y &&
-    top < hazard.y + hazard.height
-  );
+  return getFloodgateHazards().some((hazard) => {
+    if (currentLevelNumber === 2 && isFloodgateOpen(hazard)) return false;
+    return right > hazard.x &&
+      left < hazard.x + hazard.width &&
+      bottom > hazard.y &&
+      top < hazard.y + hazard.height;
+  });
 }
 
 function triggerLevelComplete() {
@@ -669,6 +728,18 @@ function triggerLevelComplete() {
 
 function triggerFloodgateLoss() {
   if (levelLost) return;
+  if (currentLevelNumber === 2) {
+    levelTwoPenaltySeconds += 5;
+    levelTwoElapsed += 5;
+    bargePosition.vx *= -0.8;
+    bargePosition.vy *= -0.8;
+    floodgateWarning = "COLLISION PENALTY +5 SEC";
+    floodgateWarningTime = 2;
+    reboundMessage = "DANGEROUS LOCK COLLISION";
+    reboundMessageTime = 1.8;
+    playTone(78, 0.18);
+    return;
+  }
   levelLost = true;
   bargePosition.activated = false;
   bargePosition.vx = 0;
@@ -1425,6 +1496,12 @@ function drawHud() {
 }
 
 function formatElapsedTime() {
+  if (currentLevelNumber === 2) {
+    const remaining = Math.max(0, levelTwoTimeLimit - levelTwoElapsed - levelTwoPenaltySeconds);
+    const minutes = Math.floor(remaining / 60).toString().padStart(2, "0");
+    const seconds = Math.ceil(remaining % 60).toString().padStart(2, "0");
+    return `${minutes}:${seconds}`;
+  }
   if (!levelStartTime) return "00:00";
   const elapsedMilliseconds = gamePaused
     ? pausedElapsedBeforePause
@@ -1473,7 +1550,9 @@ function updateGameplayHud() {
     const targetStatuses = levelTwoBarges.map((barge) =>
       `${barge.id}: ${barge.completed ? "DONE" : (levelTwoBarges.indexOf(barge) === selectedBargeIndex ? "SELECTED" : "READY")}`
     );
-    document.getElementById("hud-dual-barges").textContent = targetStatuses.join(" / ");
+    const penalty = levelTwoPenaltySeconds > 0 ? ` / PEN -${levelTwoPenaltySeconds}s` : "";
+    document.getElementById("hud-dual-barges").textContent =
+      targetStatuses.join(" / ") + penalty;
   }
 
   document.getElementById("hud-capstan").textContent =
@@ -1493,6 +1572,13 @@ function updateGameplayHud() {
     `${direction} / ${current.strength}`;
 
   document.getElementById("hud-time").textContent = formatElapsedTime();
+  if (currentLevelNumber === 2) {
+    const timeRow = document.querySelector(".hud-timer span");
+    if (timeRow) timeRow.textContent = "COUNTDOWN";
+  } else {
+    const timeRow = document.querySelector(".hud-timer span");
+    if (timeRow) timeRow.textContent = "TIME";
+  }
 
   const objectiveProgress = Math.round((ratchetClicks / ratchetLimit) * 100);
   document.getElementById("hud-progress-text").textContent = `${objectiveProgress}%`;
@@ -1796,6 +1882,24 @@ function render(time) {
   if (reboundTimingWindow > 0) {
     reboundTimingWindow = Math.max(0, reboundTimingWindow - deltaSeconds);
     if (reboundTimingWindow === 0) reboundTimingState = "READY";
+  }
+  if (floodgateWarningTime > 0) {
+    floodgateWarningTime = Math.max(0, floodgateWarningTime - deltaSeconds);
+  }
+  if (currentLevelNumber === 2 && activeScreen === "game" &&
+      !gamePaused && !levelLost && !levelComplete) {
+    levelTwoElapsed += deltaSeconds;
+    if (levelTwoTimeLimit - levelTwoElapsed - levelTwoPenaltySeconds <= 0) {
+      levelLost = true;
+      bargePosition.activated = false;
+      bargePosition.vx = 0;
+      bargePosition.vy = 0;
+      document.getElementById("hazard-overlay").classList.add("active");
+      document.querySelector("#hazard-overlay h2").textContent = "TIME EXPIRED";
+      document.querySelector("#hazard-overlay p").textContent =
+        "The split lock cycle closed before both barges cleared.";
+      playTone(62, 0.42);
+    }
   }
   chainPulse = Math.sin(time * (capstanActivated ? 0.012 : 0.004)) *
     (0.5 + chainTension * 2);
