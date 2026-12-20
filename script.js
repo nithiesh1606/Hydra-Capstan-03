@@ -23,6 +23,9 @@ let previousFrameTime = 0;
 let playerPosition = { x: 0, y: 0, vx: 0, vy: 0, radius: 15, facing: 1 };
 let bargePosition = { x: 0, y: 0, width: 0, height: 0, activated: false };
 let capstanActivated = false;
+let capstanAngle = 0;
+let ratchetClicks = 0;
+let mechanismFlash = 0;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -363,6 +366,9 @@ function resetBarge() {
     activated: false,
   };
   capstanActivated = false;
+  capstanAngle = 0;
+  ratchetClicks = 0;
+  mechanismFlash = 0;
 }
 
 function getBargeDestination() {
@@ -467,6 +473,13 @@ function drawCapstan() {
   const capstan = { x: viewWidth * 0.38, y: viewHeight * 0.72 };
   context.save();
   context.translate(capstan.x, capstan.y);
+  if (mechanismFlash > 0) {
+    context.strokeStyle = `rgba(119, 211, 199, ${mechanismFlash})`;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(0, 0, 22 + (1 - mechanismFlash) * 12, 0, Math.PI * 2);
+    context.stroke();
+  }
   context.fillStyle = "#2b2e27";
   context.strokeStyle = "#9c8060";
   context.lineWidth = 3;
@@ -477,17 +490,65 @@ function drawCapstan() {
 
   context.strokeStyle = "#c3a576";
   context.lineWidth = 4;
+  context.save();
+  context.rotate(capstanAngle);
   context.beginPath();
   context.moveTo(-10, -10);
   context.lineTo(10, 10);
   context.moveTo(10, -10);
   context.lineTo(-10, 10);
   context.stroke();
+  context.restore();
 
   context.fillStyle = capstanActivated ? "#77d3c7" : "#6f7e73";
   context.beginPath();
   context.arc(0, 0, 4, 0, Math.PI * 2);
   context.fill();
+
+  context.fillStyle = "rgba(5, 18, 24, 0.92)";
+  roundedRect(context, -42, 22, 84, 22, 3);
+  context.fill();
+  context.strokeStyle = capstanActivated ? "#77d3c7" : "#78918a";
+  context.lineWidth = 1;
+  context.stroke();
+  context.fillStyle = capstanActivated ? "#91e1d2" : "#a1ada7";
+  context.textAlign = "center";
+  context.font = "700 9px 'Segoe UI', sans-serif";
+  context.fillText(capstanActivated ? "RATCHET ENGAGED" : "E / CLICK", 0, 37);
+  context.restore();
+}
+
+function drawAnchorChains() {
+  if (activeScreen !== "game") return;
+  const capstan = { x: viewWidth * 0.38, y: viewHeight * 0.72 };
+  const tension = ratchetClicks / 6;
+
+  context.save();
+  context.lineCap = "round";
+  [-bargePosition.width * 0.28, bargePosition.width * 0.28].forEach((offset, index) => {
+    const startX = capstan.x + (index === 0 ? -8 : 8);
+    const startY = capstan.y - 8;
+    const endX = bargePosition.x + offset;
+    const endY = bargePosition.y + bargePosition.height * 0.28;
+    const sag = 18 - tension * 10;
+
+    context.strokeStyle = "#0d1718";
+    context.lineWidth = 6;
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.quadraticCurveTo((startX + endX) * 0.5, startY + 20 + sag, endX, endY);
+    context.stroke();
+
+    context.strokeStyle = "#9a7b55";
+    context.lineWidth = 2;
+    context.setLineDash([7, 5]);
+    context.lineDashOffset = capstanActivated ? -ratchetClicks * 4 : 0;
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.quadraticCurveTo((startX + endX) * 0.5, startY + 20 + sag, endX, endY);
+    context.stroke();
+  });
+  context.setLineDash([]);
   context.restore();
 }
 
@@ -557,6 +618,15 @@ function drawHud() {
   context.fillRect(padding + 14 * scale, panelY + 25 * scale, 130 * scale, 3 * scale);
   context.fillStyle = "#86d8c8";
   context.fillRect(padding + 14 * scale, panelY + 25 * scale, 96 * scale, 3 * scale);
+  if (activeScreen === "game") {
+    context.fillStyle = "#a0c9c0";
+    context.textAlign = "right";
+    context.fillText(
+      ratchetClicks >= 6 ? "BARGE SECURED" : `${ratchetClicks}/6 RATCHET CLICKS`,
+      viewWidth - padding - 10 * scale,
+      panelY + 24 * scale
+    );
+  }
   context.restore();
 }
 
@@ -696,6 +766,9 @@ function render(time) {
     ? Math.min((time - previousFrameTime) / 1000, 0.032)
     : 0;
   previousFrameTime = time;
+  if (mechanismFlash > 0) {
+    mechanismFlash = Math.max(0, mechanismFlash - deltaSeconds * 1.8);
+  }
   updatePlayerMovement(deltaSeconds);
   drawWater(time);
   drawBanks();
@@ -706,6 +779,7 @@ function render(time) {
   drawAquaticDetails(time);
   drawGates();
   drawBargeDestination(time);
+  drawAnchorChains();
   drawBarge(time);
   drawCapstan();
   drawHud();
@@ -776,6 +850,26 @@ function updatePlayerMarker() {
   marker.style.display = "none";
 }
 
+function getCapstanPosition() {
+  return { x: viewWidth * 0.38, y: viewHeight * 0.72 };
+}
+
+function activateCapstan() {
+  if (activeScreen !== "game" || ratchetClicks >= 6) return false;
+
+  const capstan = getCapstanPosition();
+  const distance = Math.hypot(playerPosition.x - capstan.x, playerPosition.y - capstan.y);
+  if (distance >= 48) return false;
+
+  capstanActivated = true;
+  ratchetClicks += 1;
+  capstanAngle += Math.PI / 3;
+  mechanismFlash = 1;
+  bargePosition.activated = true;
+  playTone(110 + ratchetClicks * 18, 0.14);
+  return true;
+}
+
 function buildLevelGrid() {
   const levels = [
     { number: 1, name: "BRAIDED APPROACH", unlocked: true },
@@ -829,13 +923,18 @@ window.addEventListener("keydown", (event) => {
     showScreen("menu");
   }
   if ((key === "e" || key === "enter") && activeScreen === "game") {
-    const capstan = { x: viewWidth * 0.38, y: viewHeight * 0.72 };
-    const distance = Math.hypot(playerPosition.x - capstan.x, playerPosition.y - capstan.y);
-    if (distance < 48 && !capstanActivated) {
-      capstanActivated = true;
-      bargePosition.activated = true;
-      playTone(110, 0.18);
-    }
+    activateCapstan();
+  }
+});
+
+window.addEventListener("click", (event) => {
+  if (activeScreen !== "game") return;
+  const bounds = canvas.getBoundingClientRect();
+  const clickX = event.clientX - bounds.left;
+  const clickY = event.clientY - bounds.top;
+  const capstan = getCapstanPosition();
+  if (Math.hypot(clickX - capstan.x, clickY - capstan.y) <= 54) {
+    activateCapstan();
   }
 });
 
@@ -886,7 +985,9 @@ function updatePlayerMovement(deltaSeconds) {
 
   if (bargePosition.activated) {
     const destination = getBargeDestination();
-    const dx = destination.x - bargePosition.x;
+    const startX = viewWidth * 0.42;
+    const targetX = startX + (destination.x - startX) * (ratchetClicks / 6);
+    const dx = targetX - bargePosition.x;
     const dy = destination.y - bargePosition.y;
     const distance = Math.hypot(dx, dy);
     if (distance > 2) {
@@ -895,7 +996,7 @@ function updatePlayerMovement(deltaSeconds) {
       bargePosition.y += (dy / distance) * bargeSpeed * deltaSeconds;
     } else {
       bargePosition.activated = false;
-      bargePosition.x = destination.x;
+      bargePosition.x = targetX;
       bargePosition.y = destination.y;
     }
   }

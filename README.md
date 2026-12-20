@@ -17,6 +17,10 @@ Level 1 also includes a heavy cargo barge with a defined starting point and
 destination. The barge remains stationary until the operator reaches the
 capstan and presses E or Enter.
 
+The capstan has six ratchet stages. Move near it and press E, Enter, or click
+the mechanism to rotate it, tighten the anchor chains, and advance the barge
+one stage toward its destination.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:
