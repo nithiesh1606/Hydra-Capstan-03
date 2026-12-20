@@ -9,6 +9,62 @@
 <body>
   <main id="game-container">
     <canvas id="gameCanvas" aria-label="Confluent-Canal Capstan game canvas"></canvas>
+    <section id="menu-screen" class="screen active" aria-label="Main menu">
+      <div class="title-panel">
+        <h1>CONFLUENT-CANAL</h1>
+        <p>CAPSTAN</p>
+      </div>
+      <nav class="menu-actions" aria-label="Game menu">
+        <button class="menu-button primary" id="play-button" type="button">
+          <span class="button-icon" aria-hidden="true">&#9654;</span>
+          <span>PLAY</span>
+          <small>START LEVEL 1</small>
+        </button>
+        <button class="menu-button" id="levels-button" type="button">
+          <span class="button-icon" aria-hidden="true">&#9638;</span>
+          <span>LEVEL SELECTION</span>
+        </button>
+        <button class="menu-button" id="instructions-button" type="button">
+          <span class="button-icon" aria-hidden="true">i</span>
+          <span>INSTRUCTIONS</span>
+        </button>
+      </nav>
+      <button class="sound-button" id="sound-button" type="button" aria-label="Turn sound off" aria-pressed="true">
+        <span id="sound-icon" aria-hidden="true">&#9835;</span>
+        <span id="sound-label">SOUND ON</span>
+      </button>
+    </section>
+
+    <section id="level-screen" class="screen panel-screen" aria-label="Level selection">
+      <div class="panel-card">
+        <button class="back-button" type="button" data-back="menu">&larr; MAIN MENU</button>
+        <h2>SELECT LEVEL</h2>
+        <div class="level-grid" id="level-grid"></div>
+      </div>
+    </section>
+
+    <section id="instructions-screen" class="screen panel-screen" aria-label="Instructions">
+      <div class="panel-card instructions-card">
+        <button class="back-button" type="button" data-back="menu">&larr; MAIN MENU</button>
+        <h2>FIELD MANUAL</h2>
+        <div class="instruction-row"><kbd>WASD</kbd><span>Move through the canal lanes</span></div>
+        <div class="instruction-row"><kbd>SHIFT</kbd><span>Move with caution</span></div>
+        <div class="instruction-row"><kbd>ESC</kbd><span>Return to the main menu</span></div>
+        <p>Stay within the illuminated water lanes, avoid patrol zones, and reach the extraction gate.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen" aria-label="Level 1">
+      <header class="game-hud">
+        <button class="back-button compact" type="button" data-back="menu">&larr; MENU</button>
+        <div class="mission-status">
+          <span id="level-label">LEVEL 1</span>
+          <strong id="mission-label">BRAIDED APPROACH</strong>
+        </div>
+        <div class="objective">OBJECTIVE <strong>REACH THE GATE</strong></div>
+      </header>
+      <div class="player-marker" id="player-marker" aria-hidden="true"></div>
+    </section>
   </main>
   <script src="script.js"></script>
 </body>

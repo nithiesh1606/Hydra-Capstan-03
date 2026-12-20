@@ -22,6 +22,7 @@ body {
 }
 
 #game-container {
+  position: relative;
   width: 100vw;
   height: 100vh;
   padding: clamp(8px, 1.2vw, 18px);
@@ -37,4 +38,328 @@ body {
   box-shadow:
     0 20px 60px rgba(0, 0, 0, 0.48),
     inset 0 0 24px rgba(92, 202, 199, 0.06);
+}
+
+.screen {
+  position: absolute;
+  inset: clamp(8px, 1.2vw, 18px);
+  display: none;
+  border-radius: clamp(4px, 0.8vw, 12px);
+  overflow: hidden;
+}
+
+.screen.active {
+  display: flex;
+}
+
+#menu-screen {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3vh, 38px);
+  background: linear-gradient(
+    90deg,
+    rgba(3, 13, 21, 0.58) 0%,
+    rgba(3, 13, 21, 0.08) 50%,
+    rgba(3, 13, 21, 0.58) 100%
+  );
+  padding: 22px;
+}
+
+.title-panel {
+  width: min(620px, 58vw);
+  text-align: center;
+  border: 1px solid rgba(111, 196, 185, 0.46);
+  border-bottom: 3px solid rgba(111, 196, 185, 0.66);
+  background: rgba(5, 21, 31, 0.78);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
+  padding: clamp(10px, 2vh, 22px) clamp(16px, 3vw, 38px);
+  backdrop-filter: blur(5px);
+}
+
+.title-panel h1 {
+  margin: 0;
+  color: #d3ede7;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(24px, 4vw, 46px);
+  line-height: 1;
+  letter-spacing: clamp(2px, 0.35vw, 6px);
+  text-shadow: 0 0 22px rgba(118, 211, 202, 0.22);
+}
+
+.title-panel p {
+  margin: 8px 0 0;
+  color: #78bdb3;
+  font-size: clamp(10px, 1.2vw, 15px);
+  font-weight: 700;
+  letter-spacing: clamp(8px, 1.2vw, 18px);
+  text-indent: clamp(8px, 1.2vw, 18px);
+}
+
+.menu-actions {
+  display: grid;
+  width: min(390px, 72vw);
+  gap: 9px;
+}
+
+.menu-button,
+.back-button,
+.sound-button,
+.level-card {
+  font-family: "Segoe UI", sans-serif;
+  color: #b9ddd6;
+  cursor: pointer;
+  border: 1px solid rgba(102, 174, 164, 0.38);
+  background: linear-gradient(90deg, rgba(8, 32, 40, 0.94), rgba(12, 47, 54, 0.88));
+  transition: 150ms ease;
+}
+
+.menu-button {
+  position: relative;
+  min-height: 58px;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  text-align: left;
+  padding: 8px 18px 8px 10px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  border-radius: 3px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.menu-button.primary {
+  min-height: 72px;
+  border-color: rgba(125, 218, 205, 0.72);
+  background: linear-gradient(90deg, rgba(18, 76, 78, 0.96), rgba(20, 62, 67, 0.94));
+}
+
+.menu-button:hover,
+.menu-button:focus-visible,
+.level-card:hover,
+.level-card:focus-visible,
+.back-button:hover,
+.sound-button:hover {
+  outline: none;
+  transform: translateX(4px);
+  border-color: #93d0c5;
+  background-color: rgba(30, 91, 91, 0.95);
+  box-shadow: 0 0 24px rgba(95, 196, 183, 0.15);
+}
+
+.menu-button small {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  color: #70aaa1;
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.button-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  border: 1px solid rgba(140, 210, 199, 0.48);
+  border-radius: 50%;
+  color: #91d4c8;
+  font-size: 13px;
+}
+
+.sound-button {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  border-radius: 3px;
+}
+
+.panel-screen {
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 14, 21, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.panel-card {
+  width: min(720px, 82vw);
+  max-height: 78vh;
+  overflow-y: auto;
+  position: relative;
+  border: 1px solid rgba(112, 183, 174, 0.48);
+  background: rgba(7, 27, 35, 0.96);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.58);
+  padding: clamp(24px, 4vw, 42px);
+}
+
+.panel-card h2 {
+  margin: 22px 0 26px;
+  color: #bfe8df;
+  font-family: Georgia, serif;
+  text-align: center;
+  letter-spacing: 5px;
+}
+
+.back-button {
+  min-height: 34px;
+  padding: 7px 10px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  border-radius: 2px;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.level-card {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  border-radius: 3px;
+  text-align: left;
+}
+
+.level-card.locked {
+  opacity: 0.44;
+  cursor: not-allowed;
+}
+
+.level-card strong {
+  color: #85cfc3;
+  font-size: 32px;
+}
+
+.level-card span {
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.instructions-card {
+  max-width: 620px;
+}
+
+.instruction-row {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  align-items: center;
+  min-height: 58px;
+  border-bottom: 1px solid rgba(102, 174, 164, 0.16);
+  color: #a6cbc4;
+  font-size: 14px;
+}
+
+.instruction-row kbd {
+  width: fit-content;
+  border: 1px solid rgba(128, 191, 180, 0.45);
+  background: #0d2c34;
+  padding: 7px 10px;
+  color: #d2ece6;
+  font-family: "Segoe UI", sans-serif;
+  box-shadow: inset 0 -2px rgba(0, 0, 0, 0.25);
+}
+
+.instructions-card p {
+  color: #789f99;
+  line-height: 1.7;
+  font-size: 13px;
+  margin: 24px 0 0;
+}
+
+#game-screen {
+  pointer-events: none;
+  background: transparent;
+}
+
+#game-screen.active {
+  pointer-events: auto;
+}
+
+.game-hud {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  right: 18px;
+  display: grid;
+  grid-template-columns: 110px 1fr 190px;
+  align-items: center;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 1px solid rgba(105, 178, 168, 0.38);
+  background: rgba(5, 22, 30, 0.88);
+}
+
+.back-button.compact {
+  width: fit-content;
+}
+
+.mission-status,
+.objective {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  color: #789f99;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.mission-status strong,
+.objective strong {
+  margin-top: 4px;
+  color: #b8ddd5;
+  font-size: 12px;
+}
+
+.objective {
+  align-items: flex-end;
+  border-left: 1px solid rgba(105, 178, 168, 0.22);
+  padding-right: 8px;
+}
+
+.player-marker {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #a4eadc;
+  border-radius: 50%;
+  background: rgba(105, 215, 196, 0.48);
+  box-shadow: 0 0 18px rgba(129, 235, 215, 0.7);
+  transition: left 100ms linear, bottom 100ms linear;
+}
+
+@media (max-width: 600px) {
+  .title-panel {
+    width: 86vw;
+  }
+
+  .level-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .level-card {
+    min-height: 95px;
+  }
+
+  .game-hud {
+    grid-template-columns: 74px 1fr 120px;
+  }
+
+  .objective {
+    display: none;
+  }
 }

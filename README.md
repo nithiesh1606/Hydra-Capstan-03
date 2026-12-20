@@ -5,6 +5,9 @@ A responsive 2D HTML5 Canvas main screen for a dark aquatic stealth game.
 The canvas renders a braided-delta aqueduct environment with visible water lanes,
 stone banks, canal gates, a game title, and subtle animated water effects.
 
+The main menu includes Level 1 play, level selection, instructions, and a sound
+on/off control. Level 1 includes a basic keyboard-movable player marker.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

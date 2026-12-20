@@ -16,6 +16,11 @@ const palette = {
 let viewWidth = 0;
 let viewHeight = 0;
 let animationFrame = 0;
+let activeScreen = "menu";
+let soundEnabled = true;
+let audioContext = null;
+let playerPosition = { x: 50, y: 12 };
+const pressedKeys = new Set();
 
 function resizeCanvas() {
   if (!context) return;
@@ -268,7 +273,9 @@ function render(time) {
   drawAqueduct(time);
   drawGates();
   drawHud();
-  drawTitle();
+  if (activeScreen === "none") {
+    drawTitle();
+  }
   animationFrame = window.requestAnimationFrame(render);
 }
 
@@ -280,6 +287,122 @@ if ("ResizeObserver" in window) {
 resizeCanvas();
 window.cancelAnimationFrame(animationFrame);
 animationFrame = window.requestAnimationFrame(render);
+
+const screenElements = {
+  menu: document.getElementById("menu-screen"),
+  levels: document.getElementById("level-screen"),
+  instructions: document.getElementById("instructions-screen"),
+  game: document.getElementById("game-screen"),
+};
+
+function playTone(frequency = 180, duration = 0.07) {
+  if (!soundEnabled) return;
+  audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.035, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start();
+  oscillator.stop(audioContext.currentTime + duration);
+}
+
+function showScreen(name) {
+  activeScreen = name;
+  Object.entries(screenElements).forEach(([key, element]) => {
+    element.classList.toggle("active", key === name);
+  });
+  playTone(name === "menu" ? 150 : 210);
+}
+
+function startLevel(levelNumber) {
+  playerPosition = { x: 50, y: 12 };
+  document.getElementById("level-label").textContent = `LEVEL ${levelNumber}`;
+  document.getElementById("mission-label").textContent =
+    levelNumber === 1 ? "BRAIDED APPROACH" : "CANAL " + levelNumber;
+  updatePlayerMarker();
+  showScreen("game");
+  playTone(260, 0.12);
+}
+
+function updatePlayerMarker() {
+  const marker = document.getElementById("player-marker");
+  marker.style.left = `${playerPosition.x}%`;
+  marker.style.bottom = `${playerPosition.y}%`;
+}
+
+function buildLevelGrid() {
+  const levels = [
+    { number: 1, name: "BRAIDED APPROACH", unlocked: true },
+    { number: 2, name: "NIGHT CURRENT", unlocked: false },
+    { number: 3, name: "LOCKED DISTRICT", unlocked: false },
+  ];
+  const grid = document.getElementById("level-grid");
+  grid.replaceChildren();
+
+  levels.forEach((level) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `level-card${level.unlocked ? "" : " locked"}`;
+    button.disabled = !level.unlocked;
+    button.innerHTML = `
+      <strong>${String(level.number).padStart(2, "0")}</strong>
+      <span>${level.unlocked ? level.name : "LOCKED"}</span>
+    `;
+    if (level.unlocked) {
+      button.addEventListener("click", () => startLevel(level.number));
+    }
+    grid.appendChild(button);
+  });
+}
+
+document.getElementById("play-button").addEventListener("click", () => startLevel(1));
+document.getElementById("levels-button").addEventListener("click", () => showScreen("levels"));
+document.getElementById("instructions-button").addEventListener("click", () => showScreen("instructions"));
+
+document.querySelectorAll("[data-back]").forEach((button) => {
+  button.addEventListener("click", () => showScreen(button.dataset.back));
+});
+
+document.getElementById("sound-button").addEventListener("click", (event) => {
+  soundEnabled = !soundEnabled;
+  event.currentTarget.setAttribute("aria-pressed", String(soundEnabled));
+  event.currentTarget.setAttribute("aria-label", soundEnabled ? "Turn sound off" : "Turn sound on");
+  document.getElementById("sound-label").textContent = soundEnabled ? "SOUND ON" : "SOUND OFF";
+  document.getElementById("sound-icon").textContent = soundEnabled ? "\u266b" : "\u00d7";
+  if (soundEnabled) playTone(220);
+});
+
+window.addEventListener("keydown", (event) => {
+  const movementKeys = ["w", "a", "s", "d", "shift", "arrowup", "arrowleft", "arrowdown", "arrowright"];
+  const key = event.key.toLowerCase();
+  if (movementKeys.includes(key)) {
+    pressedKeys.add(key);
+  }
+  if (key === "escape" && activeScreen !== "menu") {
+    showScreen("menu");
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  pressedKeys.delete(event.key.toLowerCase());
+});
+
+function updatePlayerMovement() {
+  if (activeScreen !== "game") return;
+  const step = pressedKeys.has("shift") ? 0.45 : 0.9;
+  if (pressedKeys.has("w") || pressedKeys.has("arrowup")) playerPosition.y = Math.min(82, playerPosition.y + step);
+  if (pressedKeys.has("s") || pressedKeys.has("arrowdown")) playerPosition.y = Math.max(12, playerPosition.y - step);
+  if (pressedKeys.has("a") || pressedKeys.has("arrowleft")) playerPosition.x = Math.max(6, playerPosition.x - step);
+  if (pressedKeys.has("d") || pressedKeys.has("arrowright")) playerPosition.x = Math.min(94, playerPosition.x + step);
+  updatePlayerMarker();
+}
+
+setInterval(updatePlayerMovement, 16);
+buildLevelGrid();
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
