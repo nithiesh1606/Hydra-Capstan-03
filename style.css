@@ -536,6 +536,10 @@ body {
   grid-template-columns: repeat(4, 1fr);
 }
 
+#gameover-actions {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .completion-summary {
   color: #d3b47d;
   font-weight: 700;

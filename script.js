@@ -56,6 +56,7 @@ let levelTwoCompletionTime = 0;
 let waterSoundGain = null;
 let waterSoundOscillator = null;
 let splashParticles = [];
+let floodgateCollisionCount = 0;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -488,6 +489,7 @@ function resetBarge() {
   reboundTimingState = "READY";
   levelTwoElapsed = 0;
   levelTwoPenaltySeconds = 0;
+  floodgateCollisionCount = 0;
   floodgateWarning = "";
   floodgateWarningTime = 0;
   levelTwoCompletionTime = 0;
@@ -731,6 +733,9 @@ function triggerLevelComplete() {
     currentLevelNumber === 2 ? "LEVEL 2 COMPLETED" : "LEVEL 1 COMPLETED";
   if (completeKicker) completeKicker.textContent =
     currentLevelNumber === 2 ? "SPLIT CANAL CLEARED" : "TRAINING COMPLETE";
+  const nextButton = document.getElementById("next-level-button");
+  if (nextButton) nextButton.textContent =
+    currentLevelNumber === 2 ? "LEVEL SELECT" : "NEXT LEVEL";
   const completeMessage = document.getElementById("complete-message");
   if (completeMessage) completeMessage.textContent =
     currentLevelNumber === 2
@@ -763,6 +768,7 @@ function triggerGameOver(reason, detail) {
 function triggerFloodgateLoss() {
   if (levelLost) return;
   if (currentLevelNumber === 2) {
+    floodgateCollisionCount += 1;
     levelTwoPenaltySeconds += 5;
     levelTwoElapsed += 5;
     bargePosition.vx *= -0.8;
@@ -773,6 +779,9 @@ function triggerFloodgateLoss() {
     reboundMessageTime = 1.8;
     playSplashSound();
     playTone(78, 0.18);
+    if (floodgateCollisionCount >= 2) {
+      triggerGameOver("CRITICAL LOCK COLLISION", "Repeated floodgate impacts caused a complete lock failure.");
+    }
     return;
   }
   triggerGameOver("FLOODGATE LOCK", "The barge collided with a dangerous silted lock.");
@@ -2261,7 +2270,7 @@ document.getElementById("replay-button").addEventListener("click", () => {
 
 document.getElementById("next-level-button").addEventListener("click", () => {
   if (currentLevelNumber < 2) startLevel(currentLevelNumber + 1);
-  else showScreen("menu");
+  else showScreen("levels");
 });
 
 document.getElementById("complete-menu-button").addEventListener("click", () => {

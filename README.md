@@ -91,6 +91,11 @@ closing warnings. A 90-second countdown and stronger current pulses require
 careful capstan timing. Closed-lock impacts add a five-second penalty instead
 of immediately ending the level.
 
+Repeated dangerous Level 2 lock impacts are treated as critical lock
+failures after the initial penalty collision. Victory, timer expiry, lock
+collision, restart, level selection, and main menu transitions are included
+and tested in-browser.
+
 The game includes synthesized sound effects for capstan ratchets, chain
 movement, ambient water, bumper impacts, barge arrivals, victory, and failure.
 A menu sound toggle controls both cues and ambient water. Canvas splash,
