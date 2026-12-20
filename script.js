@@ -33,6 +33,8 @@ let reboundCount = 0;
 let reboundMessage = "";
 let reboundMessageTime = 0;
 let levelLost = false;
+let levelStartTime = 0;
+let currentLevelNumber = 1;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -385,6 +387,7 @@ function resetBarge() {
   reboundMessage = "";
   reboundMessageTime = 0;
   levelLost = false;
+  levelStartTime = performance.now();
   document.getElementById("hazard-overlay").classList.remove("active");
 }
 
@@ -1026,6 +1029,66 @@ function drawHud() {
   context.restore();
 }
 
+function formatElapsedTime() {
+  if (!levelStartTime) return "00:00";
+  const elapsedSeconds = Math.max(0, Math.floor((performance.now() - levelStartTime) / 1000));
+  const minutes = Math.floor(elapsedSeconds / 60).toString().padStart(2, "0");
+  const seconds = (elapsedSeconds % 60).toString().padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
+
+function updateGameplayHud() {
+  if (activeScreen !== "game") return;
+
+  document.getElementById("hud-level").textContent =
+    String(currentLevelNumber).padStart(2, "0");
+
+  let playerStatus = "STATIONARY";
+  const playerSpeed = Math.hypot(playerPosition.vx, playerPosition.vy);
+  if (levelLost) {
+    playerStatus = "LOCK LOST";
+  } else if (playerSpeed > 12) {
+    playerStatus = "MOVING";
+  } else {
+    const capstan = getCapstanPosition();
+    if (Math.hypot(playerPosition.x - capstan.x, playerPosition.y - capstan.y) < 48) {
+      playerStatus = "AT CAPSTAN";
+    }
+  }
+  document.getElementById("hud-player").textContent = playerStatus;
+
+  const bargeColumn = Math.max(1, Math.min(8, Math.ceil((bargePosition.x / viewWidth) * 8)));
+  const bargeRow = Math.max(1, Math.min(6, Math.ceil((bargePosition.y / viewHeight) * 6)));
+  const startX = viewWidth * 0.42;
+  const destinationX = getBargeDestination().x;
+  const progress = Math.max(0, Math.min(100,
+    ((bargePosition.x - startX) / Math.max(1, destinationX - startX)) * 100
+  ));
+  document.getElementById("hud-barge").textContent =
+    `${String.fromCharCode(64 + bargeColumn)}${bargeRow} / ${Math.round(progress)}%`;
+
+  document.getElementById("hud-capstan").textContent =
+    levelLost ? "LOCKED" : capstanActivated ? "ENGAGED" : "STANDBY";
+
+  const tension = Math.round((ratchetClicks / 6) * 100);
+  document.getElementById("hud-tension").textContent = `${tension}%`;
+  document.getElementById("hud-tension-fill").style.width = `${tension}%`;
+
+  const current = getCurrentAt(bargePosition.x, bargePosition.y);
+  let direction = "EAST";
+  if (current.vy < 0) direction = "DIAGONAL UP";
+  else if (current.vy > 0) direction = "DIAGONAL DOWN";
+  else if (current.vx < 0) direction = "WEST";
+  document.getElementById("hud-current").textContent =
+    `${direction} / ${current.strength}`;
+
+  document.getElementById("hud-time").textContent = formatElapsedTime();
+
+  const objectiveProgress = Math.round((ratchetClicks / 6) * 100);
+  document.getElementById("hud-progress-text").textContent = `${objectiveProgress}%`;
+  document.getElementById("hud-progress-fill").style.width = `${objectiveProgress}%`;
+}
+
 function drawReboundFeedback() {
   if (activeScreen !== "game" || reboundMessageTime <= 0) return;
 
@@ -1264,6 +1327,7 @@ function render(time) {
   chainPulse = Math.sin(time * (capstanActivated ? 0.012 : 0.004)) *
     (0.5 + chainTension * 2);
   updatePlayerMovement(deltaSeconds);
+  updateGameplayHud();
   drawWater(time);
   drawBanks();
   drawAqueduct(time);
@@ -1280,7 +1344,6 @@ function render(time) {
   drawAnchorChains();
   drawBarge(time);
   drawCapstan();
-  drawHud();
   drawReboundFeedback();
   drawPlayer(time);
   animationFrame = window.requestAnimationFrame(render);
@@ -1326,6 +1389,7 @@ function showScreen(name) {
 }
 
 function startLevel(levelNumber) {
+  currentLevelNumber = levelNumber;
   playerPosition = {
     x: viewWidth * 0.22,
     y: viewHeight * 0.82,

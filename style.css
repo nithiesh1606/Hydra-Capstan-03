@@ -329,6 +329,108 @@ body {
   padding-right: 8px;
 }
 
+.gameplay-hud {
+  position: absolute;
+  top: 88px;
+  left: 18px;
+  z-index: 12;
+  width: 176px;
+  border: 1px solid rgba(105, 178, 168, 0.42);
+  border-left: 3px solid rgba(119, 211, 199, 0.72);
+  border-radius: 3px;
+  background: rgba(5, 21, 29, 0.88);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(4px);
+  padding: 8px 10px;
+  font-family: "Segoe UI", sans-serif;
+  pointer-events: none;
+}
+
+.hud-row {
+  min-height: 31px;
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  border-bottom: 1px solid rgba(105, 178, 168, 0.12);
+  color: #789f99;
+  font-size: 8px;
+  letter-spacing: 1.2px;
+}
+
+.hud-row strong {
+  justify-self: end;
+  color: #b9ddd5;
+  font-size: 9px;
+  text-align: right;
+}
+
+.hud-tension-row {
+  grid-template-columns: 58px 62px 38px;
+}
+
+.hud-tension-row .hud-meter {
+  width: 62px;
+  margin-right: 0;
+}
+
+.hud-level strong {
+  color: #d3ede7;
+  font-family: Georgia, serif;
+  font-size: 16px;
+}
+
+.hud-meter {
+  width: 62px;
+  height: 4px;
+  justify-self: end;
+  margin-right: 38px;
+  background: #31524e;
+  overflow: hidden;
+}
+
+.hud-meter i,
+.hud-progress-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #86d8c8;
+  transition: width 180ms linear;
+}
+
+.hud-timer strong {
+  color: #d2e9e4;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-progress {
+  padding-top: 9px;
+}
+
+.hud-progress-label {
+  display: flex;
+  justify-content: space-between;
+  color: #789f99;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.hud-progress-label strong {
+  color: #b9ddd5;
+  font-size: 9px;
+}
+
+.hud-progress-track {
+  height: 5px;
+  margin-top: 7px;
+  background: #31524e;
+  overflow: hidden;
+}
+
+.hud-progress-track i {
+  background: linear-gradient(90deg, #6cb9ad, #d0b47b);
+}
+
 .player-marker {
   display: none;
 }
@@ -406,6 +508,12 @@ body {
 @media (max-width: 600px) {
   .title-panel {
     width: 86vw;
+  }
+
+  .gameplay-hud {
+    top: 82px;
+    left: 10px;
+    width: 158px;
   }
 
   .level-grid {

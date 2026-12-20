@@ -41,6 +41,10 @@ Silted floodgate locks mark dangerous lock zones in Level 1. Animated amber
 warnings identify each hazard. Barge contact triggers an immediate losing
 state with retry and main-menu controls.
 
+Level 1 includes a clean aquatic-style gameplay HUD showing level, player
+state, barge position and progress, capstan state, chain tension, current
+direction, elapsed timer, and objective completion.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

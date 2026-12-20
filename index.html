@@ -66,6 +66,44 @@
         </div>
         <div class="objective">OBJECTIVE <strong>REACH THE GATE</strong></div>
       </header>
+      <aside class="gameplay-hud" aria-label="Gameplay status">
+        <div class="hud-row hud-level">
+          <span>LEVEL</span>
+          <strong id="hud-level">01</strong>
+        </div>
+        <div class="hud-row">
+          <span>PLAYER</span>
+          <strong id="hud-player">STATIONARY</strong>
+        </div>
+        <div class="hud-row">
+          <span>BARGE</span>
+          <strong id="hud-barge">C4 / 48%</strong>
+        </div>
+        <div class="hud-row">
+          <span>CAPSTAN</span>
+          <strong id="hud-capstan">STANDBY</strong>
+        </div>
+        <div class="hud-row hud-tension-row">
+          <span>TENSION</span>
+          <div class="hud-meter"><i id="hud-tension-fill"></i></div>
+          <strong id="hud-tension">0%</strong>
+        </div>
+        <div class="hud-row">
+          <span>CURRENT</span>
+          <strong id="hud-current">EAST / CALM</strong>
+        </div>
+        <div class="hud-row hud-timer">
+          <span>TIME</span>
+          <strong id="hud-time">00:00</strong>
+        </div>
+        <div class="hud-progress">
+          <div class="hud-progress-label">
+            <span>OBJECTIVE PROGRESS</span>
+            <strong id="hud-progress-text">0%</strong>
+          </div>
+          <div class="hud-progress-track"><i id="hud-progress-fill"></i></div>
+        </div>
+      </aside>
       <div class="player-marker" id="player-marker" aria-hidden="true"></div>
       <div id="hazard-overlay" class="hazard-overlay" aria-live="assertive">
         <div class="hazard-card">
