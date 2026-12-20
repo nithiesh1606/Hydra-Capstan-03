@@ -91,6 +91,12 @@ closing warnings. A 90-second countdown and stronger current pulses require
 careful capstan timing. Closed-lock impacts add a five-second penalty instead
 of immediately ending the level.
 
+The game includes synthesized sound effects for capstan ratchets, chain
+movement, ambient water, bumper impacts, barge arrivals, victory, and failure.
+A menu sound toggle controls both cues and ambient water. Canvas splash,
+bumper sparks, chain motion, floodgate pulses, and victory particle effects
+provide matching visual feedback.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

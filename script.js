@@ -53,6 +53,9 @@ let levelTwoPenaltySeconds = 0;
 let floodgateWarning = "";
 let floodgateWarningTime = 0;
 let levelTwoCompletionTime = 0;
+let waterSoundGain = null;
+let waterSoundOscillator = null;
+let splashParticles = [];
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -474,6 +477,7 @@ function resetBarge() {
   gamePaused = false;
   successAnimationTime = 0;
   successParticles = [];
+  splashParticles = [];
   pausedElapsedBeforePause = 0;
   lastCapstanInteraction = -Infinity;
   levelComplete = false;
@@ -719,6 +723,8 @@ function triggerLevelComplete() {
   bargePosition.vy = 0;
   document.getElementById("training-tip").classList.add("dismissed");
   document.getElementById("complete-overlay").classList.add("active");
+  addSplashBurst(getBargeDestination().x, getBargeDestination().y, 34);
+  playVictorySound();
   const completeTitle = document.querySelector("#complete-overlay h2");
   const completeKicker = document.querySelector("#complete-overlay .hazard-kicker");
   if (completeTitle) completeTitle.textContent =
@@ -751,7 +757,7 @@ function triggerGameOver(reason, detail) {
   document.querySelector("#hazard-overlay h2").textContent = "GAME OVER";
   document.querySelector("#hazard-overlay p").textContent = detail;
   document.getElementById("hazard-overlay").classList.add("active");
-  playTone(62, 0.42);
+  playFailureSound();
 }
 
 function triggerFloodgateLoss() {
@@ -765,6 +771,7 @@ function triggerFloodgateLoss() {
     floodgateWarningTime = 2;
     reboundMessage = "DANGEROUS LOCK COLLISION";
     reboundMessageTime = 1.8;
+    playSplashSound();
     playTone(78, 0.18);
     return;
   }
@@ -1625,6 +1632,39 @@ function updateGameplayHud() {
   document.getElementById("hud-progress-fill").style.width = `${objectiveProgress}%`;
 }
 
+function addSplashBurst(x, y, amount = 8) {
+  for (let index = 0; index < amount; index++) {
+    const angle = Math.PI * 2 * (index / amount) + Math.random() * 0.35;
+    const speed = 18 + Math.random() * 25;
+    splashParticles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      size: 2 + Math.random() * 3,
+    });
+  }
+}
+
+function drawSplashEffects(deltaSeconds) {
+  splashParticles = splashParticles.filter((particle) => particle.life > 0);
+  splashParticles.forEach((particle) => {
+    particle.x += particle.vx * deltaSeconds;
+    particle.y += particle.vy * deltaSeconds;
+    particle.vy += 28 * deltaSeconds;
+    particle.vx *= 0.985;
+    particle.life = Math.max(0, particle.life - deltaSeconds * 1.25);
+    context.save();
+    context.globalAlpha = particle.life;
+    context.fillStyle = particle.life > 0.5 ? "#9ed8d1" : "#5e9fa1";
+    context.beginPath();
+    context.arc(particle.x, particle.y, particle.size * particle.life, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  });
+}
+
 function drawSuccessAnimation(deltaSeconds) {
   if (successAnimationTime > 0) {
     successAnimationTime = Math.max(0, successAnimationTime - deltaSeconds);
@@ -1797,7 +1837,8 @@ function resolveBargeBumperCollision(previousX, previousY) {
         y: closestY,
         life: 1,
       });
-      playTone(78, 0.09);
+      addSplashBurst(closestX, closestY, 12);
+      playBumperSound();
       return true;
     }
   }
@@ -1935,6 +1976,10 @@ function render(time) {
   }
   chainPulse = Math.sin(time * (capstanActivated ? 0.012 : 0.004)) *
     (0.5 + chainTension * 2);
+  if (soundEnabled && activeScreen === "game") {
+    ensureWaterSound();
+    setWaterSoundStrength(currentLevelNumber === 2 ? 7 : 3);
+  }
   updatePlayerMovement(deltaSeconds);
   updateGameplayHud();
   drawWater(time);
@@ -1953,6 +1998,7 @@ function render(time) {
   drawAnchorChains();
   drawBarge(time);
   drawSuccessAnimation(deltaSeconds);
+  drawSplashEffects(deltaSeconds);
   drawCapstan();
   drawReboundFeedback();
   drawPlayer(time);
@@ -1990,8 +2036,88 @@ function playTone(frequency = 180, duration = 0.07) {
   oscillator.stop(audioContext.currentTime + duration);
 }
 
+function playNoise(duration = 0.12, volume = 0.025) {
+  if (!soundEnabled) return;
+  audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+  const frameCount = Math.floor(audioContext.sampleRate * duration);
+  const buffer = audioContext.createBuffer(1, frameCount, audioContext.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let index = 0; index < frameCount; index++) {
+    samples[index] = (Math.random() * 2 - 1) * (1 - index / frameCount);
+  }
+  const source = audioContext.createBufferSource();
+  const gain = audioContext.createGain();
+  gain.gain.setValueAtTime(volume, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+  source.buffer = buffer;
+  source.connect(gain);
+  gain.connect(audioContext.destination);
+  source.start();
+}
+
+function playCapstanSound() {
+  playTone(92, 0.09);
+  window.setTimeout(() => playTone(138, 0.12), 45);
+  playNoise(0.08, 0.018);
+}
+
+function playChainSound() {
+  playTone(210, 0.05);
+  window.setTimeout(() => playTone(176, 0.07), 70);
+}
+
+function playBumperSound() {
+  playTone(72, 0.11);
+  playNoise(0.16, 0.045);
+}
+
+function playSplashSound() {
+  playNoise(0.22, 0.028);
+  playTone(260, 0.05);
+}
+
+function playVictorySound() {
+  playTone(330, 0.16);
+  window.setTimeout(() => playTone(440, 0.18), 130);
+  window.setTimeout(() => playTone(554, 0.24), 280);
+}
+
+function playFailureSound() {
+  playTone(128, 0.25);
+  window.setTimeout(() => playTone(82, 0.34), 180);
+  playNoise(0.28, 0.03);
+}
+
+function ensureWaterSound() {
+  if (!soundEnabled) return;
+  audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (waterSoundOscillator) return;
+  waterSoundOscillator = audioContext.createOscillator();
+  waterSoundGain = audioContext.createGain();
+  waterSoundOscillator.type = "sine";
+  waterSoundOscillator.frequency.value = 55;
+  waterSoundGain.gain.value = 0.008;
+  waterSoundOscillator.connect(waterSoundGain);
+  waterSoundGain.connect(audioContext.destination);
+  waterSoundOscillator.start();
+}
+
+function setWaterSoundStrength(strength = 0) {
+  if (!waterSoundGain || !soundEnabled) return;
+  waterSoundGain.gain.setTargetAtTime(
+    0.004 + Math.min(0.018, strength * 0.002),
+    audioContext.currentTime,
+    0.08
+  );
+}
+
 function showScreen(name) {
   activeScreen = name;
+  if (name === "game" && soundEnabled) {
+    ensureWaterSound();
+  } else if (waterSoundGain) {
+    waterSoundGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.05);
+  }
   if (name !== "game") {
     gamePaused = false;
     pressedKeys.clear();
@@ -2070,7 +2196,8 @@ function activateCapstan() {
   }
   trainingTipDismissed = true;
   document.getElementById("training-tip").classList.add("dismissed");
-  playTone(110 + ratchetClicks * 18, 0.14);
+  playCapstanSound();
+  window.setTimeout(playChainSound, 80);
   return true;
 }
 
@@ -2152,6 +2279,7 @@ document.getElementById("sound-button").addEventListener("click", (event) => {
   document.getElementById("sound-label").textContent = soundEnabled ? "SOUND ON" : "SOUND OFF";
   document.getElementById("sound-icon").textContent = soundEnabled ? "\u266b" : "\u00d7";
   if (soundEnabled) playTone(220);
+  else if (waterSoundGain) waterSoundGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.05);
 });
 
 function pauseGame() {
@@ -2285,6 +2413,8 @@ function updatePlayerMovement(deltaSeconds) {
         selected.vy = 0;
         selected.activated = false;
         selected.completed = true;
+        addSplashBurst(selected.x, selected.y, 22);
+        playSplashSound();
         reboundMessage = `TARGET ${selected.id} SECURED`;
         reboundMessageTime = 1.8;
         if (levelTwoBarges.every((barge) => barge.completed)) {
@@ -2402,6 +2532,8 @@ function updatePlayerMovement(deltaSeconds) {
       bargePosition.x = targetX;
       bargePosition.y = targetY;
       if (ratchetClicks >= (currentLevelNumber === 2 ? 8 : 6)) {
+        addSplashBurst(targetX, targetY, 24);
+        playSplashSound();
         triggerLevelComplete();
       }
     }
