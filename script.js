@@ -3,23 +3,283 @@
 const canvas = document.getElementById("gameCanvas");
 const context = canvas.getContext("2d");
 
+const palette = {
+  deepWater: "#071827",
+  midWater: "#0b3040",
+  lane: "#1a6671",
+  laneLight: "#56a7a5",
+  stone: "#172a2c",
+  stoneLight: "#28494a",
+  glow: "#77d3c7",
+};
+
+let viewWidth = 0;
+let viewHeight = 0;
+let animationFrame = 0;
+
 function resizeCanvas() {
-  if (!context) {
-    return;
-  }
+  if (!context) return;
 
+  const bounds = canvas.getBoundingClientRect();
   const devicePixelRatio = window.devicePixelRatio || 1;
-  const width = window.innerWidth;
-  const height = window.innerHeight;
+  viewWidth = Math.max(1, bounds.width);
+  viewHeight = Math.max(1, bounds.height);
 
-  canvas.width = Math.round(width * devicePixelRatio);
-  canvas.height = Math.round(height * devicePixelRatio);
-  canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
-
+  canvas.width = Math.round(viewWidth * devicePixelRatio);
+  canvas.height = Math.round(viewHeight * devicePixelRatio);
   context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-  context.clearRect(0, 0, width, height);
 }
+
+function roundedRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
+
+function drawWater(time) {
+  const gradient = context.createLinearGradient(0, 0, 0, viewHeight);
+  gradient.addColorStop(0, "#092236");
+  gradient.addColorStop(0.48, palette.deepWater);
+  gradient.addColorStop(1, "#06131d");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, viewWidth, viewHeight);
+
+  context.save();
+  context.globalAlpha = 0.15;
+  for (let y = 0; y < viewHeight; y += 7) {
+    const shift = Math.sin(y * 0.025 + time * 0.00018) * 18;
+    context.strokeStyle = y % 14 === 0 ? "#67aaa8" : "#1e6170";
+    context.lineWidth = 1;
+    context.beginPath();
+    for (let x = -40; x <= viewWidth + 40; x += 24) {
+      const py = y + Math.sin(x * 0.018 + time * 0.00025) * 2;
+      if (x === -40) context.moveTo(x + shift, py);
+      else context.lineTo(x + shift, py);
+    }
+    context.stroke();
+  }
+  context.restore();
+
+  const vignette = context.createRadialGradient(
+    viewWidth * 0.5,
+    viewHeight * 0.48,
+    viewWidth * 0.1,
+    viewWidth * 0.5,
+    viewHeight * 0.48,
+    viewWidth * 0.72
+  );
+  vignette.addColorStop(0, "rgba(26, 96, 106, 0)");
+  vignette.addColorStop(1, "rgba(1, 8, 14, 0.58)");
+  context.fillStyle = vignette;
+  context.fillRect(0, 0, viewWidth, viewHeight);
+}
+
+function drawTitle() {
+  const panelWidth = Math.min(viewWidth * 0.44, 620);
+  const panelHeight = Math.max(72, viewHeight * 0.105);
+  const x = (viewWidth - panelWidth) / 2;
+  const y = viewHeight * 0.035;
+
+  context.save();
+  context.shadowColor = "rgba(98, 203, 195, 0.18)";
+  context.shadowBlur = 20;
+  context.fillStyle = "rgba(5, 21, 31, 0.92)";
+  roundedRect(context, x, y, panelWidth, panelHeight, 7);
+  context.fill();
+  context.shadowBlur = 0;
+
+  context.strokeStyle = "rgba(105, 188, 180, 0.58)";
+  context.lineWidth = 1;
+  context.stroke();
+
+  context.fillStyle = "#c3ece4";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.font = `700 ${Math.max(20, Math.min(38, panelHeight * 0.42))}px Georgia, serif`;
+  context.letterSpacing = "3px";
+  context.fillText("CONFLUENT-CANAL", viewWidth / 2, y + panelHeight * 0.43);
+
+  context.fillStyle = "#72bcb3";
+  context.font = `600 ${Math.max(9, Math.min(15, panelHeight * 0.18))}px "Segoe UI", sans-serif`;
+  context.letterSpacing = "8px";
+  context.fillText("C A P S T A N", viewWidth / 2, y + panelHeight * 0.76);
+  context.restore();
+}
+
+function drawAqueduct(time) {
+  const top = viewHeight * 0.19;
+  const bottom = viewHeight * 0.86;
+
+  const channels = [
+    { center: 0.22, width: 0.09, bend: -0.05, phase: 0.2 },
+    { center: 0.42, width: 0.105, bend: 0.04, phase: 1.1 },
+    { center: 0.62, width: 0.09, bend: -0.035, phase: 2.0 },
+    { center: 0.79, width: 0.12, bend: 0.06, phase: 3.0 },
+  ];
+
+  context.save();
+  context.lineCap = "round";
+  context.lineJoin = "round";
+
+  channels.forEach((channel) => {
+    const w = viewWidth;
+    const h = bottom - top;
+    const laneWidth = w * channel.width;
+    const path = new Path2D();
+    path.moveTo(w * channel.center - laneWidth * 0.5, top);
+    path.bezierCurveTo(
+      w * (channel.center + channel.bend),
+      top + h * 0.28,
+      w * (channel.center - channel.bend * 1.5),
+      top + h * 0.68,
+      w * (channel.center + channel.bend),
+      bottom
+    );
+
+    context.strokeStyle = "#102f34";
+    context.lineWidth = laneWidth + 22;
+    context.stroke(path);
+
+    context.strokeStyle = "#284847";
+    context.lineWidth = laneWidth + 10;
+    context.stroke(path);
+
+    context.strokeStyle = palette.lane;
+    context.lineWidth = laneWidth;
+    context.stroke(path);
+
+    context.strokeStyle = "rgba(102, 181, 174, 0.38)";
+    context.lineWidth = Math.max(2, laneWidth * 0.06);
+    context.setLineDash([18, 24]);
+    context.lineDashOffset = -(time * 0.018) % 42 + channel.phase * 10;
+    context.stroke(path);
+    context.setLineDash([]);
+
+    context.strokeStyle = "rgba(151, 218, 201, 0.17)";
+    context.lineWidth = Math.max(1, laneWidth * 0.025);
+    context.stroke(path);
+  });
+
+  context.restore();
+}
+
+function drawBanks() {
+  const islands = [
+    [0.03, 0.20, 0.19, 0.62],
+    [0.28, 0.28, 0.11, 0.48],
+    [0.48, 0.18, 0.12, 0.56],
+    [0.68, 0.25, 0.10, 0.50],
+    [0.86, 0.16, 0.14, 0.64],
+  ];
+
+  islands.forEach(([rx, ry, rw, rh], index) => {
+    const x = viewWidth * rx;
+    const y = viewHeight * ry;
+    const width = viewWidth * rw;
+    const height = viewHeight * rh;
+    context.save();
+    context.translate(x + width / 2, y + height / 2);
+    context.rotate((index % 2 ? 1 : -1) * 0.08);
+    context.translate(-(x + width / 2), -(y + height / 2));
+
+    const bank = context.createLinearGradient(x, y, x + width, y + height);
+    bank.addColorStop(0, "#1b3838");
+    bank.addColorStop(1, "#102829");
+    context.fillStyle = bank;
+    context.beginPath();
+    context.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0.12, 0, Math.PI * 2);
+    context.fill();
+
+    context.strokeStyle = "rgba(91, 140, 132, 0.30)";
+    context.lineWidth = 2;
+    context.stroke();
+
+    context.fillStyle = "rgba(74, 119, 111, 0.22)";
+    for (let i = 0; i < 5; i++) {
+      const px = x + width * (0.18 + ((i * 0.19) % 0.62));
+      const py = y + height * (0.22 + ((i * 0.31) % 0.54));
+      context.beginPath();
+      context.arc(px, py, Math.max(3, width * 0.018), 0, Math.PI * 2);
+      context.fill();
+    }
+    context.restore();
+  });
+}
+
+function drawGates() {
+  const gateX = [0.18, 0.38, 0.58, 0.75];
+  const gateY = [0.55, 0.46, 0.61, 0.40];
+
+  gateX.forEach((rx, index) => {
+    const x = viewWidth * rx;
+    const y = viewHeight * gateY[index];
+    context.save();
+    context.translate(x, y);
+    context.fillStyle = "#0b1f21";
+    context.strokeStyle = "rgba(112, 170, 160, 0.55)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(-20, -12);
+    context.lineTo(-20, 18);
+    context.lineTo(20, 18);
+    context.lineTo(20, -12);
+    context.closePath();
+    context.fill();
+    context.stroke();
+
+    context.fillStyle = palette.glow;
+    context.globalAlpha = 0.72;
+    context.fillRect(-13, 2, 26, 3);
+    context.restore();
+  });
+}
+
+function drawHud() {
+  const scale = Math.min(viewWidth / 1000, 1);
+  const padding = 24 * scale;
+  const panelY = viewHeight - 58 * scale;
+
+  context.save();
+  context.fillStyle = "rgba(5, 18, 27, 0.82)";
+  roundedRect(context, padding, panelY, 190 * scale, 38 * scale, 5);
+  context.fill();
+  context.strokeStyle = "rgba(100, 176, 168, 0.35)";
+  context.stroke();
+
+  context.fillStyle = "#87c4ba";
+  context.font = `600 ${11 * scale}px "Segoe UI", sans-serif`;
+  context.textAlign = "left";
+  context.fillText("STEALTH NETWORK", padding + 14 * scale, panelY + 15 * scale);
+  context.fillStyle = "#4e7e78";
+  context.fillRect(padding + 14 * scale, panelY + 25 * scale, 130 * scale, 3 * scale);
+  context.fillStyle = "#86d8c8";
+  context.fillRect(padding + 14 * scale, panelY + 25 * scale, 96 * scale, 3 * scale);
+  context.restore();
+}
+
+function render(time) {
+  drawWater(time);
+  drawBanks();
+  drawAqueduct(time);
+  drawGates();
+  drawHud();
+  drawTitle();
+  animationFrame = window.requestAnimationFrame(render);
+}
+
+window.addEventListener("resize", resizeCanvas);
+if ("ResizeObserver" in window) {
+  new ResizeObserver(resizeCanvas).observe(canvas);
+}
+
+resizeCanvas();
+window.cancelAnimationFrame(animationFrame);
+animationFrame = window.requestAnimationFrame(render);
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
