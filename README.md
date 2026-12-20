@@ -21,6 +21,10 @@ The capstan has six ratchet stages. Move near it and press E, Enter, or click
 the mechanism to rotate it, tighten the anchor chains, and advance the barge
 one stage toward its destination.
 
+The anchor system uses individual visible chain links that remain attached to
+both capstan and barge anchor points. Chain sag and tension feedback update
+with every ratchet stage.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

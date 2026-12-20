@@ -26,6 +26,8 @@ let capstanActivated = false;
 let capstanAngle = 0;
 let ratchetClicks = 0;
 let mechanismFlash = 0;
+let chainTension = 0;
+let chainPulse = 0;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -369,6 +371,8 @@ function resetBarge() {
   capstanAngle = 0;
   ratchetClicks = 0;
   mechanismFlash = 0;
+  chainTension = 0;
+  chainPulse = 0;
 }
 
 function getBargeDestination() {
@@ -530,25 +534,60 @@ function drawAnchorChains() {
     const startY = capstan.y - 8;
     const endX = bargePosition.x + offset;
     const endY = bargePosition.y + bargePosition.height * 0.28;
-    const sag = 18 - tension * 10;
+    const centerX = (startX + endX) * 0.5;
+    const sag = (18 - tension * 12) * (1 - chainTension * 0.35);
+    const controlX = centerX + (index === 0 ? -chainPulse * 3 : chainPulse * 3);
+    const controlY = startY + 20 + sag;
 
-    context.strokeStyle = "#0d1718";
-    context.lineWidth = 6;
+    context.strokeStyle = "#201a15";
+    context.lineWidth = 7;
     context.beginPath();
     context.moveTo(startX, startY);
-    context.quadraticCurveTo((startX + endX) * 0.5, startY + 20 + sag, endX, endY);
+    context.quadraticCurveTo(controlX, controlY, endX, endY);
     context.stroke();
 
-    context.strokeStyle = "#9a7b55";
+    const linkCount = Math.max(12, Math.round(Math.hypot(endX - startX, endY - startY) / 10));
+    for (let link = 0; link <= linkCount; link++) {
+      const t = link / linkCount;
+      const inv = 1 - t;
+      const x = inv * inv * startX + 2 * inv * t * controlX + t * t * endX;
+      const y = inv * inv * startY + 2 * inv * t * controlY + t * t * endY;
+      const previousT = Math.max(0, t - 0.02);
+      const previousInv = 1 - previousT;
+      const px = previousInv * previousInv * startX +
+        2 * previousInv * previousT * controlX +
+        previousT * previousT * endX;
+      const py = previousInv * previousInv * startY +
+        2 * previousInv * previousT * controlY +
+        previousT * previousT * endY;
+      const angle = Math.atan2(y - py, x - px);
+
+      context.save();
+      context.translate(x, y);
+      context.rotate(angle);
+      context.strokeStyle = link === 0 || link === linkCount
+        ? "#d4b16f"
+        : (tension > 0.66 ? "#c9a76d" : "#a89066");
+      context.lineWidth = 2.2;
+      context.beginPath();
+      context.ellipse(0, 0, 4.8, 3.1, 0, 0, Math.PI * 2);
+      context.stroke();
+      context.restore();
+    }
+
+    context.fillStyle = "#c3a576";
+    context.strokeStyle = "#171917";
     context.lineWidth = 2;
-    context.setLineDash([7, 5]);
-    context.lineDashOffset = capstanActivated ? -ratchetClicks * 4 : 0;
     context.beginPath();
-    context.moveTo(startX, startY);
-    context.quadraticCurveTo((startX + endX) * 0.5, startY + 20 + sag, endX, endY);
+    context.arc(startX, startY, 5.5, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+
+    context.beginPath();
+    context.arc(endX, endY, 5.5, 0, Math.PI * 2);
+    context.fill();
     context.stroke();
   });
-  context.setLineDash([]);
   context.restore();
 }
 
@@ -626,6 +665,12 @@ function drawHud() {
       viewWidth - padding - 10 * scale,
       panelY + 24 * scale
     );
+
+    const tension = ratchetClicks / 6;
+    context.fillStyle = "#4e7e78";
+    context.fillRect(viewWidth - padding - 130 * scale, panelY + 31 * scale, 120 * scale, 3 * scale);
+    context.fillStyle = tension >= 0.66 ? "#edc66b" : "#86d8c8";
+    context.fillRect(viewWidth - padding - 130 * scale, panelY + 31 * scale, 120 * scale * tension, 3 * scale);
   }
   context.restore();
 }
@@ -769,6 +814,11 @@ function render(time) {
   if (mechanismFlash > 0) {
     mechanismFlash = Math.max(0, mechanismFlash - deltaSeconds * 1.8);
   }
+  if (chainTension > 0) {
+    chainTension = Math.max(0, chainTension - deltaSeconds * 0.38);
+  }
+  chainPulse = Math.sin(time * (capstanActivated ? 0.012 : 0.004)) *
+    (0.5 + chainTension * 2);
   updatePlayerMovement(deltaSeconds);
   drawWater(time);
   drawBanks();
@@ -865,6 +915,7 @@ function activateCapstan() {
   ratchetClicks += 1;
   capstanAngle += Math.PI / 3;
   mechanismFlash = 1;
+  chainTension = 1;
   bargePosition.activated = true;
   playTone(110 + ratchetClicks * 18, 0.14);
   return true;
