@@ -1,6 +1,6 @@
 # Confluent-Canal Capstan
 
-A 2D HTML5 Canvas stealth game project.
+A 2D HTML5 Canvas stealth game project scaffold.
 
 ## Run locally
 

@@ -4,6 +4,10 @@ const canvas = document.getElementById("gameCanvas");
 const context = canvas.getContext("2d");
 
 function resizeCanvas() {
+  if (!context) {
+    return;
+  }
+
   const devicePixelRatio = window.devicePixelRatio || 1;
   const width = window.innerWidth;
   const height = window.innerHeight;
