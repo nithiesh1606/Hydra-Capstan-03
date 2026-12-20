@@ -505,6 +505,19 @@ body {
   background: #31443e;
 }
 
+.pause-card {
+  border-color: rgba(119, 211, 199, 0.68);
+  border-top-color: #77d3c7;
+}
+
+.pause-card small {
+  display: block;
+  margin-top: 14px;
+  color: #789f99;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
 @media (max-width: 600px) {
   .title-panel {
     width: 86vw;

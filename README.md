@@ -41,6 +41,10 @@ Silted floodgate locks mark dangerous lock zones in Level 1. Animated amber
 warnings identify each hazard. Barge contact triggers an immediate losing
 state with retry and main-menu controls.
 
+Controls support smooth WASD/arrow movement, E, Space, or Enter for
+non-repeatable capstan interaction, mouse clicks on the capstan and menus,
+and ESC to pause/resume. Pausing stops movement and freezes the level timer.
+
 Level 1 includes a clean aquatic-style gameplay HUD showing level, player
 state, barge position and progress, capstan state, chain tension, current
 direction, elapsed timer, and objective completion.

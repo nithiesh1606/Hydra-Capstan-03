@@ -35,6 +35,9 @@ let reboundMessageTime = 0;
 let levelLost = false;
 let levelStartTime = 0;
 let currentLevelNumber = 1;
+let gamePaused = false;
+let pausedElapsedBeforePause = 0;
+let lastCapstanInteraction = -Infinity;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -387,8 +390,12 @@ function resetBarge() {
   reboundMessage = "";
   reboundMessageTime = 0;
   levelLost = false;
+  gamePaused = false;
+  pausedElapsedBeforePause = 0;
+  lastCapstanInteraction = -Infinity;
   levelStartTime = performance.now();
   document.getElementById("hazard-overlay").classList.remove("active");
+  document.getElementById("pause-overlay").classList.remove("active");
 }
 
 function getBargeDestination() {
@@ -1031,7 +1038,10 @@ function drawHud() {
 
 function formatElapsedTime() {
   if (!levelStartTime) return "00:00";
-  const elapsedSeconds = Math.max(0, Math.floor((performance.now() - levelStartTime) / 1000));
+  const elapsedMilliseconds = gamePaused
+    ? pausedElapsedBeforePause
+    : pausedElapsedBeforePause + performance.now() - levelStartTime;
+  const elapsedSeconds = Math.max(0, Math.floor(elapsedMilliseconds / 1000));
   const minutes = Math.floor(elapsedSeconds / 60).toString().padStart(2, "0");
   const seconds = (elapsedSeconds % 60).toString().padStart(2, "0");
   return `${minutes}:${seconds}`;
@@ -1382,6 +1392,10 @@ function playTone(frequency = 180, duration = 0.07) {
 
 function showScreen(name) {
   activeScreen = name;
+  if (name !== "game") {
+    gamePaused = false;
+    pressedKeys.clear();
+  }
   Object.entries(screenElements).forEach(([key, element]) => {
     element.classList.toggle("active", key === name);
   });
@@ -1419,11 +1433,13 @@ function getCapstanPosition() {
 
 function activateCapstan() {
   if (activeScreen !== "game" || levelLost || ratchetClicks >= 6) return false;
+  if (performance.now() - lastCapstanInteraction < 220) return false;
 
   const capstan = getCapstanPosition();
   const distance = Math.hypot(playerPosition.x - capstan.x, playerPosition.y - capstan.y);
   if (distance >= 48) return false;
 
+  lastCapstanInteraction = performance.now();
   capstanActivated = true;
   ratchetClicks += 1;
   capstanAngle += Math.PI / 3;
@@ -1475,6 +1491,15 @@ document.getElementById("hazard-menu-button").addEventListener("click", () => {
   showScreen("menu");
 });
 
+document.getElementById("resume-button").addEventListener("click", () => {
+  resumeGame();
+});
+
+document.getElementById("pause-menu-button").addEventListener("click", () => {
+  resumeGame();
+  showScreen("menu");
+});
+
 document.getElementById("sound-button").addEventListener("click", (event) => {
   soundEnabled = !soundEnabled;
   event.currentTarget.setAttribute("aria-pressed", String(soundEnabled));
@@ -1484,23 +1509,47 @@ document.getElementById("sound-button").addEventListener("click", (event) => {
   if (soundEnabled) playTone(220);
 });
 
+function pauseGame() {
+  if (activeScreen !== "game" || levelLost) return;
+  gamePaused = true;
+  pausedElapsedBeforePause = performance.now() - levelStartTime + pausedElapsedBeforePause;
+  pressedKeys.clear();
+  document.getElementById("pause-overlay").classList.add("active");
+  playTone(150, 0.08);
+}
+
+function resumeGame() {
+  if (activeScreen !== "game" || !gamePaused) return;
+  gamePaused = false;
+  levelStartTime = performance.now();
+  pressedKeys.clear();
+  document.getElementById("pause-overlay").classList.remove("active");
+  playTone(210, 0.08);
+}
+
 window.addEventListener("keydown", (event) => {
   const movementKeys = ["w", "a", "s", "d", "shift", "arrowup", "arrowleft", "arrowdown", "arrowright"];
   const key = event.key.toLowerCase();
   if (movementKeys.includes(key)) {
     event.preventDefault();
-    pressedKeys.add(key);
+    if (!gamePaused && activeScreen === "game") pressedKeys.add(key);
   }
-  if (key === "escape" && activeScreen !== "menu") {
-    showScreen("menu");
+
+  if (key === "escape" && activeScreen === "game" && !event.repeat) {
+    event.preventDefault();
+    if (gamePaused) resumeGame();
+    else pauseGame();
   }
-  if ((key === "e" || key === "enter") && activeScreen === "game") {
+
+  if ((key === "e" || key === " " || key === "enter") &&
+      activeScreen === "game" && !gamePaused && !event.repeat) {
+    event.preventDefault();
     activateCapstan();
   }
 });
 
 window.addEventListener("click", (event) => {
-  if (activeScreen !== "game") return;
+  if (activeScreen !== "game" || gamePaused || levelLost) return;
   const bounds = canvas.getBoundingClientRect();
   const clickX = event.clientX - bounds.left;
   const clickY = event.clientY - bounds.top;
@@ -1515,7 +1564,7 @@ window.addEventListener("keyup", (event) => {
 });
 
 function updatePlayerMovement(deltaSeconds) {
-  if (activeScreen !== "game" || levelLost) return;
+  if (activeScreen !== "game" || levelLost || gamePaused) return;
   if (!deltaSeconds) return;
 
   let inputX = 0;
