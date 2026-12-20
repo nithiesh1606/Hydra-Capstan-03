@@ -9,6 +9,10 @@ The main menu includes Level 1 play, level selection, instructions, and a sound
 on/off control. Level 1 includes a canvas-drawn canal operator with smooth
 WASD/arrow-key movement, screen-boundary handling, and bank/gate collision.
 
+The Level 1 environment contains four connected aqueduct channels, animated
+water, canal posts and boundaries, wooden crossings, stone structures, reeds,
+and lily pads. Platforms and stone structures add physical collision obstacles.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

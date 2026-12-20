@@ -245,6 +245,159 @@ function drawGates() {
   });
 }
 
+function drawCanalBoundaries() {
+  const top = viewHeight * 0.19;
+  const bottom = viewHeight * 0.86;
+  const posts = [0.12, 0.32, 0.52, 0.72, 0.92];
+
+  context.save();
+  context.strokeStyle = "rgba(109, 165, 156, 0.32)";
+  context.lineWidth = 2;
+  context.setLineDash([10, 8]);
+  context.beginPath();
+  context.moveTo(viewWidth * 0.06, bottom);
+  context.lineTo(viewWidth * 0.94, bottom);
+  context.moveTo(viewWidth * 0.06, top);
+  context.lineTo(viewWidth * 0.94, top);
+  context.stroke();
+  context.setLineDash([]);
+
+  posts.forEach((rx, index) => {
+    [top, bottom].forEach((y) => {
+      context.fillStyle = index % 2 ? "#6a4b32" : "#80603e";
+      context.strokeStyle = "#201712";
+      context.lineWidth = 2;
+      context.fillRect(viewWidth * rx - 4, y - 8, 8, 16);
+      context.strokeRect(viewWidth * rx - 4, y - 8, 8, 16);
+      context.fillStyle = "#9d7a50";
+      context.beginPath();
+      context.arc(viewWidth * rx, y - 8, 5, 0, Math.PI * 2);
+      context.fill();
+    });
+  });
+  context.restore();
+}
+
+function drawWoodenPlatforms() {
+  const platforms = [
+    { x: 0.29, y: 0.66, width: 0.19, angle: -0.07 },
+    { x: 0.55, y: 0.35, width: 0.21, angle: 0.06 },
+  ];
+
+  platforms.forEach((platform) => {
+    const x = viewWidth * platform.x;
+    const y = viewHeight * platform.y;
+    const width = viewWidth * platform.width;
+
+    context.save();
+    context.translate(x + width * 0.5, y);
+    context.rotate(platform.angle);
+    context.translate(-x - width * 0.5, -y);
+
+    context.fillStyle = "#563c27";
+    roundedRect(context, x, y - 9, width, 18, 3);
+    context.fill();
+    context.strokeStyle = "#161312";
+    context.lineWidth = 2;
+    context.stroke();
+
+    context.strokeStyle = "rgba(169, 128, 78, 0.75)";
+    context.lineWidth = 1;
+    for (let px = x + 12; px < x + width; px += 16) {
+      context.beginPath();
+      context.moveTo(px, y - 8);
+      context.lineTo(px - 3, y + 8);
+      context.stroke();
+    }
+
+    context.fillStyle = "#9b7b50";
+    context.fillRect(x - 6, y - 14, 12, 28);
+    context.fillRect(x + width - 6, y - 14, 12, 28);
+    context.restore();
+  });
+}
+
+function drawStoneStructures(time) {
+  const structures = [
+    { x: 0.09, y: 0.48, size: 34 },
+    { x: 0.34, y: 0.25, size: 28 },
+    { x: 0.72, y: 0.70, size: 38 },
+  ];
+
+  structures.forEach((structure, index) => {
+    const x = viewWidth * structure.x;
+    const y = viewHeight * structure.y;
+    const size = structure.size;
+
+    context.save();
+    context.translate(x, y);
+    context.fillStyle = "#263a38";
+    context.strokeStyle = "#5d7770";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(-size * 0.38, size * 0.48);
+    context.lineTo(-size * 0.5, -size * 0.38);
+    context.lineTo(-size * 0.18, -size * 0.58);
+    context.lineTo(size * 0.42, -size * 0.42);
+    context.lineTo(size * 0.52, size * 0.45);
+    context.closePath();
+    context.fill();
+    context.stroke();
+
+    context.fillStyle = "#152829";
+    context.fillRect(-size * 0.24, -size * 0.12, size * 0.48, size * 0.4);
+    context.fillStyle = `rgba(116, 219, 199, ${0.32 + Math.sin(time * 0.002 + index) * 0.12})`;
+    context.fillRect(-size * 0.16, size * 0.02, size * 0.32, size * 0.16);
+    context.restore();
+  });
+}
+
+function drawAquaticDetails(time) {
+  const reeds = [
+    [0.05, 0.36], [0.08, 0.72], [0.26, 0.28],
+    [0.46, 0.20], [0.66, 0.34], [0.84, 0.62],
+    [0.94, 0.30], [0.74, 0.84],
+  ];
+
+  context.save();
+  reeds.forEach(([rx, ry], index) => {
+    const x = viewWidth * rx;
+    const y = viewHeight * ry;
+    context.strokeStyle = index % 2 ? "#5d9a78" : "#477d69";
+    context.lineWidth = 2;
+    for (let stem = -2; stem <= 2; stem++) {
+      const sway = Math.sin(time * 0.0015 + index + stem) * 3;
+      context.beginPath();
+      context.moveTo(x + stem * 4, y + 14);
+      context.quadraticCurveTo(x + stem * 4 + sway, y, x + stem * 4 + sway * 1.4, y - 16);
+      context.stroke();
+    }
+  });
+
+  const lilies = [[0.12, 0.82], [0.52, 0.52], [0.88, 0.78], [0.63, 0.88]];
+  lilies.forEach(([rx, ry], index) => {
+    context.fillStyle = "#3e7770";
+    context.beginPath();
+    context.ellipse(viewWidth * rx, viewHeight * ry, 10, 5, index * 0.4, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#7fb2a1";
+    context.beginPath();
+    context.arc(viewWidth * rx + 2, viewHeight * ry - 1, 2, 0, Math.PI * 2);
+    context.fill();
+  });
+
+  context.globalAlpha = 0.45;
+  context.fillStyle = "#b1ddd1";
+  for (let i = 0; i < 18; i++) {
+    const bx = ((i * 97 + time * (0.012 + (i % 3) * 0.004)) % (viewWidth + 40)) - 20;
+    const by = viewHeight * (0.24 + ((i * 43) % 58) / 100);
+    context.beginPath();
+    context.arc(bx, by, 1 + (i % 3), 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+}
+
 function drawHud() {
   const scale = Math.min(viewWidth / 1000, 1);
   const padding = 24 * scale;
@@ -294,6 +447,14 @@ function getGateColliders() {
   }));
 }
 
+function getStoneColliders() {
+  return [
+    { x: viewWidth * 0.09, y: viewHeight * 0.48, rx: 20, ry: 18 },
+    { x: viewWidth * 0.34, y: viewHeight * 0.25, rx: 17, ry: 16 },
+    { x: viewWidth * 0.72, y: viewHeight * 0.70, rx: 21, ry: 19 },
+  ];
+}
+
 function collidesWithWorld(x, y) {
   const radius = playerPosition.radius;
   if (x - radius < 8 || x + radius > viewWidth - 8 ||
@@ -311,6 +472,12 @@ function collidesWithWorld(x, y) {
     const closestX = Math.max(gate.x, Math.min(x, gate.x + gate.width));
     const closestY = Math.max(gate.y, Math.min(y, gate.y + gate.height));
     if (Math.hypot(x - closestX, y - closestY) < radius) return true;
+  }
+
+  for (const stone of getStoneColliders()) {
+    const dx = (x - stone.x) / (stone.rx + radius);
+    const dy = (y - stone.y) / (stone.ry + radius);
+    if (dx * dx + dy * dy < 1) return true;
   }
 
   return false;
@@ -388,6 +555,10 @@ function render(time) {
   drawWater(time);
   drawBanks();
   drawAqueduct(time);
+  drawCanalBoundaries();
+  drawWoodenPlatforms();
+  drawStoneStructures(time);
+  drawAquaticDetails(time);
   drawGates();
   drawHud();
   drawPlayer(time);
