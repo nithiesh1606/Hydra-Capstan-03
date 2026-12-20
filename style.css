@@ -373,6 +373,15 @@ body {
   margin-right: 0;
 }
 
+.dual-progress-row {
+  grid-template-columns: 58px 62px 38px;
+}
+
+.dual-progress-row .hud-meter {
+  width: 62px;
+  margin-right: 0;
+}
+
 .hud-level strong {
   color: #d3ede7;
   font-family: Georgia, serif;
@@ -525,6 +534,12 @@ body {
 
 .complete-card .hazard-actions {
   grid-template-columns: repeat(3, 1fr);
+}
+
+.completion-summary {
+  color: #d3b47d;
+  font-weight: 700;
+  letter-spacing: 1px;
 }
 
 .training-tip {

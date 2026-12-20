@@ -52,6 +52,7 @@ let levelTwoElapsed = 0;
 let levelTwoPenaltySeconds = 0;
 let floodgateWarning = "";
 let floodgateWarningTime = 0;
+let levelTwoCompletionTime = 0;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -485,6 +486,7 @@ function resetBarge() {
   levelTwoPenaltySeconds = 0;
   floodgateWarning = "";
   floodgateWarningTime = 0;
+  levelTwoCompletionTime = 0;
   if (currentLevelNumber === 2) {
     levelTwoBarges = [
       {
@@ -693,6 +695,10 @@ function bargeTouchesFloodgate() {
 
 function triggerLevelComplete() {
   if (levelComplete || levelLost) return;
+  if (currentLevelNumber === 2 &&
+      (!levelTwoBarges.length || !levelTwoBarges.every((barge) => barge.completed))) {
+    return;
+  }
   levelComplete = true;
   levelOneCompleted = true;
   buildLevelGrid();
@@ -721,8 +727,14 @@ function triggerLevelComplete() {
   const completeMessage = document.getElementById("complete-message");
   if (completeMessage) completeMessage.textContent =
     currentLevelNumber === 2
-      ? "Both barges reached their respective destinations."
+      ? `Both barges reached their respective destinations. Total completion time: ${formatCompletionTime(levelTwoCompletionTime)}.`
       : "The heavy barge reached the marked destination.";
+  const completionSummary = document.getElementById("level-2-completion-summary");
+  if (completionSummary) {
+    completionSummary.textContent = currentLevelNumber === 2
+      ? `TARGET A 100%  |  TARGET B 100%  |  TIME ${formatCompletionTime(levelTwoCompletionTime)}`
+      : "";
+  }
   playTone(330, 0.28);
 }
 
@@ -1495,6 +1507,13 @@ function drawHud() {
   context.restore();
 }
 
+function formatCompletionTime(seconds) {
+  const wholeSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(wholeSeconds / 60).toString().padStart(2, "0");
+  const remainder = (wholeSeconds % 60).toString().padStart(2, "0");
+  return `${minutes}:${remainder}`;
+}
+
 function formatElapsedTime() {
   if (currentLevelNumber === 2) {
     const remaining = Math.max(0, levelTwoTimeLimit - levelTwoElapsed - levelTwoPenaltySeconds);
@@ -1546,6 +1565,10 @@ function updateGameplayHud() {
 
   const dualRow = document.getElementById("dual-barge-row");
   if (dualRow) dualRow.style.display = currentLevelNumber === 2 ? "grid" : "none";
+  const dualProgressA = document.getElementById("dual-progress-row");
+  const dualProgressB = document.getElementById("dual-progress-row-b");
+  if (dualProgressA) dualProgressA.style.display = currentLevelNumber === 2 ? "grid" : "none";
+  if (dualProgressB) dualProgressB.style.display = currentLevelNumber === 2 ? "grid" : "none";
   if (currentLevelNumber === 2) {
     const targetStatuses = levelTwoBarges.map((barge) =>
       `${barge.id}: ${barge.completed ? "DONE" : (levelTwoBarges.indexOf(barge) === selectedBargeIndex ? "SELECTED" : "READY")}`
@@ -1553,6 +1576,12 @@ function updateGameplayHud() {
     const penalty = levelTwoPenaltySeconds > 0 ? ` / PEN -${levelTwoPenaltySeconds}s` : "";
     document.getElementById("hud-dual-barges").textContent =
       targetStatuses.join(" / ") + penalty;
+    levelTwoBarges.forEach((barge, index) => {
+      const progress = barge.completed ? 100 : Math.min(100, Math.round((barge.ratchetClicks / 8) * 100));
+      const letter = index === 0 ? "A" : "B";
+      document.getElementById(`hud-barge-${letter.toLowerCase()}`).textContent = `${progress}%`;
+      document.getElementById(`hud-barge-${letter.toLowerCase()}-fill`).style.width = `${progress}%`;
+    });
   }
 
   document.getElementById("hud-capstan").textContent =
@@ -2097,7 +2126,8 @@ document.getElementById("replay-button").addEventListener("click", () => {
 });
 
 document.getElementById("next-level-button").addEventListener("click", () => {
-  startLevel(Math.min(3, currentLevelNumber + 1));
+  if (currentLevelNumber < 2) startLevel(currentLevelNumber + 1);
+  else showScreen("menu");
 });
 
 document.getElementById("complete-menu-button").addEventListener("click", () => {
@@ -2247,6 +2277,7 @@ function updatePlayerMovement(deltaSeconds) {
         reboundMessage = `TARGET ${selected.id} SECURED`;
         reboundMessageTime = 1.8;
         if (levelTwoBarges.every((barge) => barge.completed)) {
+          levelTwoCompletionTime = levelTwoElapsed + levelTwoPenaltySeconds;
           triggerLevelComplete();
         } else {
           selectedBargeIndex = levelTwoBarges.findIndex((barge) => !barge.completed);

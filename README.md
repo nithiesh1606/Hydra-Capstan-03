@@ -77,6 +77,10 @@ routes. Strong upper and lower crosscurrents require staged planning, and
 numbered checkpoints show the multi-collision path. A short rebound-chain
 indicator gives visual timing feedback without extra movement penalties.
 
+Level 2 now tracks each barge independently from 0% to 100%. The Level 2
+completion screen appears only after both targets are secured, and includes
+total completion time, Restart Level, and Main Menu actions.
+
 Level 2 also includes moving floodgate locks with timed safe passages and
 closing warnings. A 90-second countdown and stronger current pulses require
 careful capstan timing. Closed-lock impacts add a five-second penalty instead
