@@ -19,7 +19,8 @@ let animationFrame = 0;
 let activeScreen = "menu";
 let soundEnabled = true;
 let audioContext = null;
-let playerPosition = { x: 50, y: 12 };
+let previousFrameTime = 0;
+let playerPosition = { x: 0, y: 0, vx: 0, vy: 0, radius: 15, facing: 1 };
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -267,15 +268,129 @@ function drawHud() {
   context.restore();
 }
 
+function getBankColliders() {
+  return [
+    [0.03, 0.20, 0.19, 0.62],
+    [0.28, 0.28, 0.11, 0.48],
+    [0.48, 0.18, 0.12, 0.56],
+    [0.68, 0.25, 0.10, 0.50],
+    [0.86, 0.16, 0.14, 0.64],
+  ].map(([rx, ry, rw, rh]) => ({
+    x: viewWidth * rx + viewWidth * rw * 0.5,
+    y: viewHeight * ry + viewHeight * rh * 0.5,
+    rx: viewWidth * rw * 0.5,
+    ry: viewHeight * rh * 0.5,
+  }));
+}
+
+function getGateColliders() {
+  const gateX = [0.18, 0.38, 0.58, 0.75];
+  const gateY = [0.55, 0.46, 0.61, 0.40];
+  return gateX.map((rx, index) => ({
+    x: viewWidth * rx - 21,
+    y: viewHeight * gateY[index] - 13,
+    width: 42,
+    height: 32,
+  }));
+}
+
+function collidesWithWorld(x, y) {
+  const radius = playerPosition.radius;
+  if (x - radius < 8 || x + radius > viewWidth - 8 ||
+      y - radius < 78 || y + radius > viewHeight - 8) {
+    return true;
+  }
+
+  for (const bank of getBankColliders()) {
+    const dx = (x - bank.x) / (bank.rx + radius);
+    const dy = (y - bank.y) / (bank.ry + radius);
+    if (dx * dx + dy * dy < 1) return true;
+  }
+
+  for (const gate of getGateColliders()) {
+    const closestX = Math.max(gate.x, Math.min(x, gate.x + gate.width));
+    const closestY = Math.max(gate.y, Math.min(y, gate.y + gate.height));
+    if (Math.hypot(x - closestX, y - closestY) < radius) return true;
+  }
+
+  return false;
+}
+
+function drawPlayer(time) {
+  if (activeScreen !== "game") return;
+
+  const x = playerPosition.x;
+  const y = playerPosition.y;
+  const radius = playerPosition.radius;
+  const walk = Math.abs(playerPosition.vx) + Math.abs(playerPosition.vy);
+  const bob = walk > 8 ? Math.sin(time * 0.012) * 1.2 : 0;
+
+  context.save();
+  context.translate(x, y + bob);
+  context.scale(playerPosition.facing, 1);
+
+  context.fillStyle = "rgba(109, 221, 202, 0.18)";
+  context.beginPath();
+  context.arc(0, radius * 0.72, radius * 1.25, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = "rgba(5, 12, 17, 0.9)";
+  context.lineWidth = 3;
+
+  context.fillStyle = "#d7a66d";
+  context.beginPath();
+  context.arc(0, -9, 6.5, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#d4d6cb";
+  context.beginPath();
+  context.moveTo(-8, -15);
+  context.quadraticCurveTo(0, -22, 8, -15);
+  context.lineTo(7, -12);
+  context.lineTo(-7, -12);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#78bcb1";
+  roundedRect(context, -9, -3, 18, 18, 4);
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#1b3a3e";
+  context.fillRect(-10, 10, 7, 7);
+  context.fillRect(3, 10, 7, 7);
+
+  context.strokeStyle = "#d3aa73";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(-8, 1);
+  context.lineTo(-14, 8);
+  context.moveTo(8, 1);
+  context.lineTo(14, 7);
+  context.stroke();
+
+  context.fillStyle = "#e5eee5";
+  context.beginPath();
+  context.arc(2, -10, 1.2, 0, Math.PI * 2);
+  context.fill();
+
+  context.restore();
+}
+
 function render(time) {
+  const deltaSeconds = previousFrameTime
+    ? Math.min((time - previousFrameTime) / 1000, 0.032)
+    : 0;
+  previousFrameTime = time;
+  updatePlayerMovement(deltaSeconds);
   drawWater(time);
   drawBanks();
   drawAqueduct(time);
   drawGates();
   drawHud();
-  if (activeScreen === "none") {
-    drawTitle();
-  }
+  drawPlayer(time);
   animationFrame = window.requestAnimationFrame(render);
 }
 
@@ -319,7 +434,14 @@ function showScreen(name) {
 }
 
 function startLevel(levelNumber) {
-  playerPosition = { x: 50, y: 12 };
+  playerPosition = {
+    x: viewWidth * 0.22,
+    y: viewHeight * 0.82,
+    vx: 0,
+    vy: 0,
+    radius: 15,
+    facing: 1,
+  };
   document.getElementById("level-label").textContent = `LEVEL ${levelNumber}`;
   document.getElementById("mission-label").textContent =
     levelNumber === 1 ? "BRAIDED APPROACH" : "CANAL " + levelNumber;
@@ -330,8 +452,8 @@ function startLevel(levelNumber) {
 
 function updatePlayerMarker() {
   const marker = document.getElementById("player-marker");
-  marker.style.left = `${playerPosition.x}%`;
-  marker.style.bottom = `${playerPosition.y}%`;
+  if (!marker) return;
+  marker.style.display = "none";
 }
 
 function buildLevelGrid() {
@@ -380,6 +502,7 @@ window.addEventListener("keydown", (event) => {
   const movementKeys = ["w", "a", "s", "d", "shift", "arrowup", "arrowleft", "arrowdown", "arrowright"];
   const key = event.key.toLowerCase();
   if (movementKeys.includes(key)) {
+    event.preventDefault();
     pressedKeys.add(key);
   }
   if (key === "escape" && activeScreen !== "menu") {
@@ -391,17 +514,50 @@ window.addEventListener("keyup", (event) => {
   pressedKeys.delete(event.key.toLowerCase());
 });
 
-function updatePlayerMovement() {
+function updatePlayerMovement(deltaSeconds) {
   if (activeScreen !== "game") return;
-  const step = pressedKeys.has("shift") ? 0.45 : 0.9;
-  if (pressedKeys.has("w") || pressedKeys.has("arrowup")) playerPosition.y = Math.min(82, playerPosition.y + step);
-  if (pressedKeys.has("s") || pressedKeys.has("arrowdown")) playerPosition.y = Math.max(12, playerPosition.y - step);
-  if (pressedKeys.has("a") || pressedKeys.has("arrowleft")) playerPosition.x = Math.max(6, playerPosition.x - step);
-  if (pressedKeys.has("d") || pressedKeys.has("arrowright")) playerPosition.x = Math.min(94, playerPosition.x + step);
+  if (!deltaSeconds) return;
+
+  let inputX = 0;
+  let inputY = 0;
+  if (pressedKeys.has("a") || pressedKeys.has("arrowleft")) inputX -= 1;
+  if (pressedKeys.has("d") || pressedKeys.has("arrowright")) inputX += 1;
+  if (pressedKeys.has("w") || pressedKeys.has("arrowup")) inputY -= 1;
+  if (pressedKeys.has("s") || pressedKeys.has("arrowdown")) inputY += 1;
+
+  const length = Math.hypot(inputX, inputY);
+  if (length > 0) {
+    inputX /= length;
+    inputY /= length;
+  }
+
+  const speed = pressedKeys.has("shift") ? 105 : 175;
+  const targetVx = inputX * speed;
+  const targetVy = inputY * speed;
+  const smoothing = 1 - Math.exp(-12 * deltaSeconds);
+  playerPosition.vx += (targetVx - playerPosition.vx) * smoothing;
+  playerPosition.vy += (targetVy - playerPosition.vy) * smoothing;
+
+  if (inputX > 0) playerPosition.facing = 1;
+  if (inputX < 0) playerPosition.facing = -1;
+
+  const nextX = playerPosition.x + playerPosition.vx * deltaSeconds;
+  if (!collidesWithWorld(nextX, playerPosition.y)) {
+    playerPosition.x = nextX;
+  } else {
+    playerPosition.vx = 0;
+  }
+
+  const nextY = playerPosition.y + playerPosition.vy * deltaSeconds;
+  if (!collidesWithWorld(playerPosition.x, nextY)) {
+    playerPosition.y = nextY;
+  } else {
+    playerPosition.vy = 0;
+  }
+
   updatePlayerMarker();
 }
 
-setInterval(updatePlayerMovement, 16);
 buildLevelGrid();
 
 window.addEventListener("resize", resizeCanvas);

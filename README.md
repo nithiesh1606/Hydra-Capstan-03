@@ -6,7 +6,8 @@ The canvas renders a braided-delta aqueduct environment with visible water lanes
 stone banks, canal gates, a game title, and subtle animated water effects.
 
 The main menu includes Level 1 play, level selection, instructions, and a sound
-on/off control. Level 1 includes a basic keyboard-movable player marker.
+on/off control. Level 1 includes a canvas-drawn canal operator with smooth
+WASD/arrow-key movement, screen-boundary handling, and bank/gate collision.
 
 ## Run locally
 

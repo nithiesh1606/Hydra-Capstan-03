@@ -330,16 +330,7 @@ body {
 }
 
 .player-marker {
-  position: absolute;
-  left: 50%;
-  bottom: 12%;
-  width: 18px;
-  height: 18px;
-  border: 2px solid #a4eadc;
-  border-radius: 50%;
-  background: rgba(105, 215, 196, 0.48);
-  box-shadow: 0 0 18px rgba(129, 235, 215, 0.7);
-  transition: left 100ms linear, bottom 100ms linear;
+  display: none;
 }
 
 @media (max-width: 600px) {
