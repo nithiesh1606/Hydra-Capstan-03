@@ -382,6 +382,99 @@ function getBargeDestination() {
   };
 }
 
+function getCurrentZones() {
+  return [
+    {
+      x: viewWidth * 0.12,
+      y: viewHeight * 0.40,
+      width: viewWidth * 0.76,
+      height: viewHeight * 0.10,
+      vx: 4,
+      vy: 0,
+      strength: "CALM",
+      angle: 0,
+      dangerous: false,
+    },
+    {
+      x: viewWidth * 0.24,
+      y: viewHeight * 0.58,
+      width: viewWidth * 0.22,
+      height: viewHeight * 0.22,
+      vx: 2,
+      vy: -2,
+      strength: "GENTLE",
+      angle: -0.48,
+      dangerous: false,
+    },
+  ];
+}
+
+function getCurrentAt(x, y) {
+  for (const zone of getCurrentZones()) {
+    const dx = (x - (zone.x + zone.width * 0.5)) / (zone.width * 0.5);
+    const dy = (y - (zone.y + zone.height * 0.5)) / (zone.height * 0.5);
+    if (dx * dx + dy * dy <= 1) {
+      return zone;
+    }
+  }
+  return { vx: 1, vy: 0, strength: "CALM", dangerous: false };
+}
+
+function drawCurrentIndicators(time) {
+  if (activeScreen !== "game") return;
+
+  context.save();
+  getCurrentZones().forEach((zone, zoneIndex) => {
+    context.save();
+    context.translate(
+      zone.x + zone.width * 0.5,
+      zone.y + zone.height * 0.5
+    );
+    context.rotate(zone.angle);
+
+    context.strokeStyle = "rgba(109, 190, 186, 0.38)";
+    context.fillStyle = "rgba(109, 190, 186, 0.10)";
+    context.lineWidth = 1;
+    context.setLineDash([7, 8]);
+    context.strokeRect(
+      -zone.width * 0.5,
+      -zone.height * 0.5,
+      zone.width,
+      zone.height
+    );
+    context.setLineDash([]);
+
+    const arrowCount = zoneIndex === 0 ? 5 : 3;
+    for (let index = 0; index < arrowCount; index++) {
+      const offset = ((time * 0.018 + index * zone.width / arrowCount) % zone.width) -
+        zone.width * 0.5;
+      context.strokeStyle = zone.dangerous
+        ? "rgba(232, 168, 94, 0.85)"
+        : "rgba(137, 219, 205, 0.72)";
+      context.lineWidth = zone.dangerous ? 3 : 2;
+      context.beginPath();
+      context.moveTo(offset - 12, 0);
+      context.lineTo(offset + 8, 0);
+      context.moveTo(offset + 2, -5);
+      context.lineTo(offset + 8, 0);
+      context.lineTo(offset + 2, 5);
+      context.stroke();
+    }
+
+    context.restore();
+
+    context.fillStyle = zone.dangerous ? "#ddb06f" : "#82bdb4";
+    context.font = "700 8px 'Segoe UI', sans-serif";
+    context.textAlign = "center";
+    context.fillText(
+      zone.dangerous ? `! ${zone.strength} CURRENT` : `${zone.strength} CURRENT`,
+      zone.x + zone.width * 0.5,
+      zone.y + zone.height * 0.5 + zone.height * 0.5 + 10
+    );
+  });
+  context.restore();
+}
+
 function drawBargeDestination(time) {
   if (!activeScreen) return;
   const destination = getBargeDestination();
@@ -828,6 +921,7 @@ function render(time) {
   drawStoneStructures(time);
   drawAquaticDetails(time);
   drawGates();
+  drawCurrentIndicators(time);
   drawBargeDestination(time);
   drawAnchorChains();
   drawBarge(time);
@@ -1040,11 +1134,23 @@ function updatePlayerMovement(deltaSeconds) {
     const targetX = startX + (destination.x - startX) * (ratchetClicks / 6);
     const dx = targetX - bargePosition.x;
     const dy = destination.y - bargePosition.y;
-    const distance = Math.hypot(dx, dy);
+    const current = getCurrentAt(bargePosition.x, bargePosition.y);
+    const currentScale = viewWidth / 1100;
+    const driftX = current.vx * currentScale;
+    const driftY = current.vy * currentScale;
+    const nextDriftX = bargePosition.x + (dx / Math.max(1, Math.hypot(dx, dy))) * 18 * deltaSeconds +
+      driftX * deltaSeconds;
+    const nextDriftY = bargePosition.y + (dy / Math.max(1, Math.hypot(dx, dy))) * 18 * deltaSeconds +
+      driftY * deltaSeconds;
+    const boundedX = Math.max(80, Math.min(viewWidth - 80, nextDriftX));
+    const boundedY = Math.max(viewHeight * 0.28, Math.min(viewHeight * 0.68, nextDriftY));
+    bargePosition.x = boundedX;
+    bargePosition.y = boundedY;
+
+    const distance = Math.hypot(targetX - bargePosition.x, destination.y - bargePosition.y);
     if (distance > 2) {
-      const bargeSpeed = 18;
-      bargePosition.x += (dx / distance) * bargeSpeed * deltaSeconds;
-      bargePosition.y += (dy / distance) * bargeSpeed * deltaSeconds;
+      // Capstan pull remains the dominant force; currents only add bounded drift.
+      bargePosition.activated = true;
     } else {
       bargePosition.activated = false;
       bargePosition.x = targetX;

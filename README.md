@@ -25,6 +25,10 @@ The anchor system uses individual visible chain links that remain attached to
 both capstan and barge anchor points. Chain sag and tension feedback update
 with every ratchet stage.
 
+Level 1 includes calm horizontal and gentle diagonal current zones. Animated
+direction arrows show current flow, and predicted barge drift is capped to keep
+movement realistic and controllable.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:
