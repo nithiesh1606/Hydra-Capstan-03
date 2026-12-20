@@ -21,13 +21,14 @@ let soundEnabled = true;
 let audioContext = null;
 let previousFrameTime = 0;
 let playerPosition = { x: 0, y: 0, vx: 0, vy: 0, radius: 15, facing: 1 };
-let bargePosition = { x: 0, y: 0, width: 0, height: 0, activated: false };
+let bargePosition = { x: 0, y: 0, width: 0, height: 0, vx: 0, vy: 0, activated: false };
 let capstanActivated = false;
 let capstanAngle = 0;
 let ratchetClicks = 0;
 let mechanismFlash = 0;
 let chainTension = 0;
 let chainPulse = 0;
+let bumperEffects = [];
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -365,6 +366,8 @@ function resetBarge() {
     y: viewHeight * 0.48,
     width: Math.max(118, Math.min(190, viewWidth * 0.14)),
     height: Math.max(48, Math.min(68, viewHeight * 0.075)),
+    vx: 0,
+    vy: 0,
     activated: false,
   };
   capstanActivated = false;
@@ -373,6 +376,7 @@ function resetBarge() {
   mechanismFlash = 0;
   chainTension = 0;
   chainPulse = 0;
+  bumperEffects = [];
 }
 
 function getBargeDestination() {
@@ -407,6 +411,96 @@ function getCurrentZones() {
       dangerous: false,
     },
   ];
+}
+
+function getBumperWalls() {
+  return [
+    {
+      x: viewWidth * 0.31,
+      y: viewHeight * 0.58,
+      length: Math.max(92, viewWidth * 0.11),
+      angle: -0.48,
+    },
+    {
+      x: viewWidth * 0.54,
+      y: viewHeight * 0.43,
+      length: Math.max(88, viewWidth * 0.10),
+      angle: 0.55,
+    },
+    {
+      x: viewWidth * 0.74,
+      y: viewHeight * 0.61,
+      length: Math.max(82, viewWidth * 0.09),
+      angle: -0.62,
+    },
+  ];
+}
+
+function drawBumperWalls(time) {
+  if (activeScreen !== "game") return;
+
+  getBumperWalls().forEach((wall, index) => {
+    const halfLength = wall.length * 0.5;
+    const dx = Math.cos(wall.angle) * halfLength;
+    const dy = Math.sin(wall.angle) * halfLength;
+    const x1 = wall.x - dx;
+    const y1 = wall.y - dy;
+    const x2 = wall.x + dx;
+    const y2 = wall.y + dy;
+
+    context.save();
+    context.lineCap = "butt";
+    context.strokeStyle = "rgba(5, 13, 16, 0.95)";
+    context.lineWidth = 18;
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.stroke();
+
+    context.strokeStyle = "#7d9a91";
+    context.lineWidth = 11;
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.stroke();
+
+    context.strokeStyle = "#b18b5c";
+    context.lineWidth = 4;
+    context.setLineDash([10, 8]);
+    context.lineDashOffset = -(time * 0.012) % 18;
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.stroke();
+    context.setLineDash([]);
+
+    context.fillStyle = "#d7bf91";
+    context.beginPath();
+    context.arc(x1, y1, 7, 0, Math.PI * 2);
+    context.arc(x2, y2, 7, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#8dbbb1";
+    context.textAlign = "center";
+    context.font = "700 8px 'Segoe UI', sans-serif";
+    context.fillText(`BUMPER ${index + 1}`, wall.x, wall.y - 16);
+    context.restore();
+  });
+
+  bumperEffects = bumperEffects.filter((effect) => effect.life > 0);
+  bumperEffects.forEach((effect) => {
+    context.save();
+    context.translate(effect.x, effect.y);
+    context.globalAlpha = effect.life;
+    context.strokeStyle = "#d7c18e";
+    context.fillStyle = "rgba(119, 211, 199, 0.18)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(0, 0, 8 + (1 - effect.life) * 18, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.restore();
+  });
 }
 
 function getCurrentAt(x, y) {
@@ -802,6 +896,71 @@ function getStoneColliders() {
   ];
 }
 
+function resolveBargeBumperCollision(previousX, previousY) {
+  if (!bargePosition.activated) return false;
+
+  const radius = Math.max(
+    bargePosition.height * 0.42,
+    bargePosition.width * 0.14
+  );
+
+  for (const wall of getBumperWalls()) {
+    const halfLength = wall.length * 0.5;
+    const tx = Math.cos(wall.angle);
+    const ty = Math.sin(wall.angle);
+    const x1 = wall.x - tx * halfLength;
+    const y1 = wall.y - ty * halfLength;
+    const x2 = wall.x + tx * halfLength;
+    const y2 = wall.y + ty * halfLength;
+    const segmentX = x2 - x1;
+    const segmentY = y2 - y1;
+    const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+    const projection = (
+      (bargePosition.x - x1) * segmentX +
+      (bargePosition.y - y1) * segmentY
+    ) / segmentLengthSquared;
+    const clamped = Math.max(0, Math.min(1, projection));
+    const closestX = x1 + clamped * segmentX;
+    const closestY = y1 + clamped * segmentY;
+    const deltaX = bargePosition.x - closestX;
+    const deltaY = bargePosition.y - closestY;
+    const distance = Math.hypot(deltaX, deltaY);
+
+    if (distance < radius) {
+      let normalX;
+      let normalY;
+      if (distance > 0.001) {
+        normalX = deltaX / distance;
+        normalY = deltaY / distance;
+      } else {
+        normalX = -ty;
+        normalY = tx;
+      }
+
+      bargePosition.x = closestX + normalX * (radius + 2);
+      bargePosition.y = closestY + normalY * (radius + 2);
+
+      const dot = bargePosition.vx * normalX + bargePosition.vy * normalY;
+      if (dot < 0) {
+        bargePosition.vx -= 1.72 * dot * normalX;
+        bargePosition.vy -= 1.72 * dot * normalY;
+        bargePosition.vx *= 0.82;
+        bargePosition.vy *= 0.82;
+      }
+
+      bumperEffects.push({
+        x: closestX,
+        y: closestY,
+        life: 1,
+      });
+      playTone(78, 0.09);
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function collidesWithWorld(x, y) {
   const radius = playerPosition.radius;
   if (x - radius < 8 || x + radius > viewWidth - 8 ||
@@ -910,6 +1069,9 @@ function render(time) {
   if (chainTension > 0) {
     chainTension = Math.max(0, chainTension - deltaSeconds * 0.38);
   }
+  bumperEffects.forEach((effect) => {
+    effect.life = Math.max(0, effect.life - deltaSeconds * 1.8);
+  });
   chainPulse = Math.sin(time * (capstanActivated ? 0.012 : 0.004)) *
     (0.5 + chainTension * 2);
   updatePlayerMovement(deltaSeconds);
@@ -922,6 +1084,7 @@ function render(time) {
   drawAquaticDetails(time);
   drawGates();
   drawCurrentIndicators(time);
+  drawBumperWalls(time);
   drawBargeDestination(time);
   drawAnchorChains();
   drawBarge(time);
@@ -1134,22 +1297,34 @@ function updatePlayerMovement(deltaSeconds) {
     const targetX = startX + (destination.x - startX) * (ratchetClicks / 6);
     const dx = targetX - bargePosition.x;
     const dy = destination.y - bargePosition.y;
+    const targetDistance = Math.max(1, Math.hypot(dx, dy));
     const current = getCurrentAt(bargePosition.x, bargePosition.y);
     const currentScale = viewWidth / 1100;
-    const driftX = current.vx * currentScale;
-    const driftY = current.vy * currentScale;
-    const nextDriftX = bargePosition.x + (dx / Math.max(1, Math.hypot(dx, dy))) * 18 * deltaSeconds +
-      driftX * deltaSeconds;
-    const nextDriftY = bargePosition.y + (dy / Math.max(1, Math.hypot(dx, dy))) * 18 * deltaSeconds +
-      driftY * deltaSeconds;
-    const boundedX = Math.max(80, Math.min(viewWidth - 80, nextDriftX));
-    const boundedY = Math.max(viewHeight * 0.28, Math.min(viewHeight * 0.68, nextDriftY));
-    bargePosition.x = boundedX;
-    bargePosition.y = boundedY;
+    const pullSpeed = 18;
+    const desiredVx = (dx / targetDistance) * pullSpeed + current.vx * currentScale;
+    const desiredVy = (dy / targetDistance) * pullSpeed + current.vy * currentScale;
+    const smoothing = 1 - Math.exp(-4.5 * deltaSeconds);
+    bargePosition.vx += (desiredVx - bargePosition.vx) * smoothing;
+    bargePosition.vy += (desiredVy - bargePosition.vy) * smoothing;
 
-    const distance = Math.hypot(targetX - bargePosition.x, destination.y - bargePosition.y);
-    if (distance > 2) {
-      // Capstan pull remains the dominant force; currents only add bounded drift.
+    const previousX = bargePosition.x;
+    const previousY = bargePosition.y;
+    bargePosition.x += bargePosition.vx * deltaSeconds;
+    bargePosition.y += bargePosition.vy * deltaSeconds;
+
+    bargePosition.x = Math.max(80, Math.min(viewWidth - 80, bargePosition.x));
+    bargePosition.y = Math.max(viewHeight * 0.28, Math.min(viewHeight * 0.68, bargePosition.y));
+
+    if (bargePosition.x === 80 || bargePosition.x === viewWidth - 80 ||
+        bargePosition.y === viewHeight * 0.28 || bargePosition.y === viewHeight * 0.68) {
+      bargePosition.vx *= -0.55;
+      bargePosition.vy *= -0.55;
+    }
+
+    resolveBargeBumperCollision(previousX, previousY);
+
+    const finalDistance = Math.hypot(targetX - bargePosition.x, destination.y - bargePosition.y);
+    if (finalDistance > 2) {
       bargePosition.activated = true;
     } else {
       bargePosition.activated = false;

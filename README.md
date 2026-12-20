@@ -29,6 +29,10 @@ Level 1 includes calm horizontal and gentle diagonal current zones. Animated
 direction arrows show current flow, and predicted barge drift is capped to keep
 movement realistic and controllable.
 
+Level 1 includes multiple angled bumper walls for indirect barge navigation.
+Barge impacts use wall-angle reflection, collision sparks, and position
+correction to prevent the barge from passing through barriers.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:
