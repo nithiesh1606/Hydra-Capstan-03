@@ -33,6 +33,10 @@ Level 1 includes multiple angled bumper walls for indirect barge navigation.
 Barge impacts use wall-angle reflection, collision sparks, and position
 correction to prevent the barge from passing through barriers.
 
+The Level 1 route intentionally bends away from the gate and uses staged
+ratchet targets. Rebounds are counted as successful direction changes and show
+a clear on-screen confirmation.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:

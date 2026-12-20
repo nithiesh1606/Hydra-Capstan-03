@@ -29,6 +29,9 @@ let mechanismFlash = 0;
 let chainTension = 0;
 let chainPulse = 0;
 let bumperEffects = [];
+let reboundCount = 0;
+let reboundMessage = "";
+let reboundMessageTime = 0;
 const pressedKeys = new Set();
 
 function resizeCanvas() {
@@ -377,6 +380,9 @@ function resetBarge() {
   chainTension = 0;
   chainPulse = 0;
   bumperEffects = [];
+  reboundCount = 0;
+  reboundMessage = "";
+  reboundMessageTime = 0;
 }
 
 function getBargeDestination() {
@@ -416,7 +422,7 @@ function getCurrentZones() {
 function getBumperWalls() {
   return [
     {
-      x: viewWidth * 0.31,
+      x: viewWidth * 0.48,
       y: viewHeight * 0.58,
       length: Math.max(92, viewWidth * 0.11),
       angle: -0.48,
@@ -434,6 +440,52 @@ function getBumperWalls() {
       angle: -0.62,
     },
   ];
+}
+
+function getIndirectRouteStage(stage) {
+  const stages = [
+    { x: 0.42, y: 0.48 },
+    { x: 0.47, y: 0.58 },
+    { x: 0.54, y: 0.58 },
+    { x: 0.60, y: 0.43 },
+    { x: 0.66, y: 0.43 },
+    { x: 0.66, y: 0.48 },
+  ];
+  const stageIndex = Math.max(0, Math.min(stages.length - 1, stage));
+  return {
+    x: viewWidth * stages[stageIndex].x,
+    y: viewHeight * stages[stageIndex].y,
+  };
+}
+
+function drawIndirectRoute() {
+  if (activeScreen !== "game") return;
+
+  context.save();
+  context.strokeStyle = "rgba(191, 224, 197, 0.42)";
+  context.fillStyle = "rgba(191, 224, 197, 0.72)";
+  context.lineWidth = 1.5;
+  context.setLineDash([5, 7]);
+
+  let previous = getIndirectRouteStage(0);
+  for (let stage = 1; stage <= 6; stage++) {
+    const point = getIndirectRouteStage(stage);
+    context.beginPath();
+    context.moveTo(previous.x, previous.y);
+    context.lineTo(point.x, point.y);
+    context.stroke();
+    context.beginPath();
+    context.arc(point.x, point.y, 3.5, 0, Math.PI * 2);
+    context.fill();
+    previous = point;
+  }
+  context.setLineDash([]);
+
+  context.fillStyle = "#b8d3c9";
+  context.textAlign = "center";
+  context.font = "700 8px 'Segoe UI', sans-serif";
+  context.fillText("INDIRECT ROUTE", viewWidth * 0.54, viewHeight * 0.33);
+  context.restore();
 }
 
 function drawBumperWalls(time) {
@@ -483,7 +535,7 @@ function drawBumperWalls(time) {
     context.fillStyle = "#8dbbb1";
     context.textAlign = "center";
     context.font = "700 8px 'Segoe UI', sans-serif";
-    context.fillText(`BUMPER ${index + 1}`, wall.x, wall.y - 16);
+    context.fillText(`ANGLE ${index + 1}  ->`, wall.x, wall.y - 16);
     context.restore();
   });
 
@@ -858,7 +910,30 @@ function drawHud() {
     context.fillRect(viewWidth - padding - 130 * scale, panelY + 31 * scale, 120 * scale, 3 * scale);
     context.fillStyle = tension >= 0.66 ? "#edc66b" : "#86d8c8";
     context.fillRect(viewWidth - padding - 130 * scale, panelY + 31 * scale, 120 * scale * tension, 3 * scale);
+
+    context.textAlign = "left";
+    context.fillStyle = "#90c8be";
+    context.fillText(`REBOUNDS ${reboundCount}`, padding + 14 * scale, panelY - 10 * scale);
   }
+  context.restore();
+}
+
+function drawReboundFeedback() {
+  if (activeScreen !== "game" || reboundMessageTime <= 0) return;
+
+  const alpha = Math.min(1, reboundMessageTime * 2);
+  context.save();
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = `rgba(5, 21, 29, ${0.82 * alpha})`;
+  roundedRect(context, viewWidth * 0.5 - 130, viewHeight * 0.18, 260, 42, 6);
+  context.fill();
+  context.strokeStyle = `rgba(119, 211, 199, ${alpha})`;
+  context.lineWidth = 2;
+  context.stroke();
+  context.fillStyle = `rgba(205, 238, 229, ${alpha})`;
+  context.font = "700 12px 'Segoe UI', sans-serif";
+  context.fillText(reboundMessage, viewWidth * 0.5, viewHeight * 0.18 + 21);
   context.restore();
 }
 
@@ -946,6 +1021,9 @@ function resolveBargeBumperCollision(previousX, previousY) {
         bargePosition.vy -= 1.72 * dot * normalY;
         bargePosition.vx *= 0.82;
         bargePosition.vy *= 0.82;
+        reboundCount += 1;
+        reboundMessage = "SUCCESSFUL REBOUND";
+        reboundMessageTime = 1.2;
       }
 
       bumperEffects.push({
@@ -1072,6 +1150,9 @@ function render(time) {
   bumperEffects.forEach((effect) => {
     effect.life = Math.max(0, effect.life - deltaSeconds * 1.8);
   });
+  if (reboundMessageTime > 0) {
+    reboundMessageTime = Math.max(0, reboundMessageTime - deltaSeconds);
+  }
   chainPulse = Math.sin(time * (capstanActivated ? 0.012 : 0.004)) *
     (0.5 + chainTension * 2);
   updatePlayerMovement(deltaSeconds);
@@ -1084,12 +1165,14 @@ function render(time) {
   drawAquaticDetails(time);
   drawGates();
   drawCurrentIndicators(time);
+  drawIndirectRoute();
   drawBumperWalls(time);
   drawBargeDestination(time);
   drawAnchorChains();
   drawBarge(time);
   drawCapstan();
   drawHud();
+  drawReboundFeedback();
   drawPlayer(time);
   animationFrame = window.requestAnimationFrame(render);
 }
@@ -1293,10 +1376,11 @@ function updatePlayerMovement(deltaSeconds) {
 
   if (bargePosition.activated) {
     const destination = getBargeDestination();
-    const startX = viewWidth * 0.42;
-    const targetX = startX + (destination.x - startX) * (ratchetClicks / 6);
+    const routeTarget = getIndirectRouteStage(ratchetClicks);
+    const targetX = routeTarget.x;
+    const targetY = routeTarget.y;
     const dx = targetX - bargePosition.x;
-    const dy = destination.y - bargePosition.y;
+    const dy = targetY - bargePosition.y;
     const targetDistance = Math.max(1, Math.hypot(dx, dy));
     const current = getCurrentAt(bargePosition.x, bargePosition.y);
     const currentScale = viewWidth / 1100;
@@ -1323,13 +1407,13 @@ function updatePlayerMovement(deltaSeconds) {
 
     resolveBargeBumperCollision(previousX, previousY);
 
-    const finalDistance = Math.hypot(targetX - bargePosition.x, destination.y - bargePosition.y);
+    const finalDistance = Math.hypot(targetX - bargePosition.x, targetY - bargePosition.y);
     if (finalDistance > 2) {
       bargePosition.activated = true;
     } else {
       bargePosition.activated = false;
       bargePosition.x = targetX;
-      bargePosition.y = destination.y;
+      bargePosition.y = targetY;
     }
   }
 
