@@ -143,6 +143,54 @@ function drawAqueduct(time) {
   const top = viewHeight * 0.19;
   const bottom = viewHeight * 0.86;
 
+  if (currentLevelNumber === 2) {
+    context.save();
+    const splitY = viewHeight * 0.50;
+    context.strokeStyle = "#173f48";
+    context.lineCap = "round";
+    context.lineJoin = "round";
+
+    [
+      { y: viewHeight * 0.34, bend: -0.07, width: viewWidth * 0.13 },
+      { y: viewHeight * 0.64, bend: 0.07, width: viewWidth * 0.13 },
+    ].forEach((lane, index) => {
+      context.beginPath();
+      context.moveTo(viewWidth * 0.12, lane.y);
+      context.bezierCurveTo(
+        viewWidth * 0.30,
+        lane.y + lane.bend * viewHeight,
+        viewWidth * 0.58,
+        splitY + (index === 0 ? -lane.width * 0.25 : lane.width * 0.25),
+        viewWidth * 0.88,
+        lane.y
+      );
+      context.strokeStyle = "#102f34";
+      context.lineWidth = lane.width + 24;
+      context.stroke();
+      context.strokeStyle = "#1b5962";
+      context.lineWidth = lane.width + 10;
+      context.stroke();
+      context.strokeStyle = index === 0 ? "#247985" : "#206b78";
+      context.lineWidth = lane.width;
+      context.stroke();
+      context.strokeStyle = "rgba(128, 211, 198, 0.40)";
+      context.lineWidth = 3;
+      context.setLineDash([20, 18]);
+      context.lineDashOffset = -(time * 0.025) % 38;
+      context.stroke();
+      context.setLineDash([]);
+    });
+
+    context.strokeStyle = "rgba(236, 178, 102, 0.38)";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(viewWidth * 0.50, viewHeight * 0.22);
+    context.lineTo(viewWidth * 0.50, viewHeight * 0.78);
+    context.stroke();
+    context.restore();
+    return;
+  }
+
   const channels = [
     { center: 0.22, width: 0.09, bend: -0.05, phase: 0.2 },
     { center: 0.42, width: 0.105, bend: 0.04, phase: 1.1 },
@@ -376,8 +424,8 @@ function drawStoneStructures(time) {
 
 function resetBarge() {
   bargePosition = {
-    x: viewWidth * 0.42,
-    y: viewHeight * 0.48,
+    x: currentLevelNumber === 2 ? viewWidth * 0.18 : viewWidth * 0.42,
+    y: currentLevelNumber === 2 ? viewHeight * 0.48 : viewHeight * 0.48,
     width: Math.max(118, Math.min(190, viewWidth * 0.14)),
     height: Math.max(48, Math.min(68, viewHeight * 0.075)),
     vx: 0,
@@ -410,6 +458,12 @@ function resetBarge() {
 }
 
 function getBargeDestination() {
+  if (currentLevelNumber === 2) {
+    return {
+      x: viewWidth * 0.78,
+      y: viewHeight * 0.34,
+    };
+  }
   return {
     x: viewWidth * 0.66,
     y: viewHeight * 0.48,
@@ -417,6 +471,31 @@ function getBargeDestination() {
 }
 
 function getFloodgateHazards() {
+  if (currentLevelNumber === 2) {
+    return [
+      {
+        x: viewWidth * 0.20,
+        y: viewHeight * 0.30,
+        width: viewWidth * 0.065,
+        height: viewHeight * 0.18,
+        label: "UPPER LOCK",
+      },
+      {
+        x: viewWidth * 0.42,
+        y: viewHeight * 0.48,
+        width: viewWidth * 0.07,
+        height: viewHeight * 0.20,
+        label: "SPLIT LOCK",
+      },
+      {
+        x: viewWidth * 0.72,
+        y: viewHeight * 0.58,
+        width: viewWidth * 0.075,
+        height: viewHeight * 0.20,
+        label: "LOWER LOCK",
+      },
+    ];
+  }
   return [
     {
       x: viewWidth * 0.14,
@@ -532,6 +611,12 @@ function triggerLevelComplete() {
   bargePosition.vy = 0;
   document.getElementById("training-tip").classList.add("dismissed");
   document.getElementById("complete-overlay").classList.add("active");
+  const completeTitle = document.querySelector("#complete-overlay h2");
+  const completeKicker = document.querySelector("#complete-overlay .hazard-kicker");
+  if (completeTitle) completeTitle.textContent =
+    currentLevelNumber === 2 ? "LEVEL 2 COMPLETED" : "LEVEL 1 COMPLETED";
+  if (completeKicker) completeKicker.textContent =
+    currentLevelNumber === 2 ? "SPLIT CANAL CLEARED" : "TRAINING COMPLETE";
   playTone(330, 0.28);
 }
 
@@ -546,6 +631,32 @@ function triggerFloodgateLoss() {
 }
 
 function getCurrentZones() {
+  if (currentLevelNumber === 2) {
+    return [
+      {
+        x: viewWidth * 0.14,
+        y: viewHeight * 0.32,
+        width: viewWidth * 0.70,
+        height: viewHeight * 0.16,
+        vx: 10,
+        vy: -3,
+        strength: "STRONG",
+        angle: -0.16,
+        dangerous: true,
+      },
+      {
+        x: viewWidth * 0.24,
+        y: viewHeight * 0.56,
+        width: viewWidth * 0.68,
+        height: viewHeight * 0.18,
+        vx: -7,
+        vy: 4,
+        strength: "CROSSFLOW",
+        angle: 0.22,
+        dangerous: true,
+      },
+    ];
+  }
   return [
     {
       x: viewWidth * 0.12,
@@ -573,6 +684,15 @@ function getCurrentZones() {
 }
 
 function getBumperWalls() {
+  if (currentLevelNumber === 2) {
+    return [
+      { x: viewWidth * 0.34, y: viewHeight * 0.42, length: Math.max(82, viewWidth * 0.09), angle: 0.68 },
+      { x: viewWidth * 0.52, y: viewHeight * 0.64, length: Math.max(92, viewWidth * 0.11), angle: -0.58 },
+      { x: viewWidth * 0.58, y: viewHeight * 0.34, length: Math.max(78, viewWidth * 0.09), angle: -0.72 },
+      { x: viewWidth * 0.72, y: viewHeight * 0.50, length: Math.max(88, viewWidth * 0.10), angle: 0.64 },
+      { x: viewWidth * 0.82, y: viewHeight * 0.70, length: Math.max(74, viewWidth * 0.08), angle: -0.34 },
+    ];
+  }
   return [
     {
       x: viewWidth * 0.48,
@@ -596,6 +716,23 @@ function getBumperWalls() {
 }
 
 function getIndirectRouteStage(stage) {
+  if (currentLevelNumber === 2) {
+    const stages = [
+      { x: 0.42, y: 0.48 },
+      { x: 0.34, y: 0.42 },
+      { x: 0.52, y: 0.64 },
+      { x: 0.58, y: 0.34 },
+      { x: 0.72, y: 0.50 },
+      { x: 0.78, y: 0.34 },
+      { x: 0.72, y: 0.58 },
+      { x: 0.78, y: 0.64 },
+    ];
+    const stageIndex = Math.max(0, Math.min(stages.length - 1, stage));
+    return {
+      x: viewWidth * stages[stageIndex].x,
+      y: viewHeight * stages[stageIndex].y,
+    };
+  }
   const stages = [
     { x: 0.42, y: 0.48 },
     { x: 0.47, y: 0.58 },
@@ -621,7 +758,8 @@ function drawIndirectRoute() {
   context.setLineDash([5, 7]);
 
   let previous = getIndirectRouteStage(0);
-  for (let stage = 1; stage <= 6; stage++) {
+  const stageCount = currentLevelNumber === 2 ? 8 : 6;
+  for (let stage = 1; stage <= stageCount; stage++) {
     const point = getIndirectRouteStage(stage);
     context.beginPath();
     context.moveTo(previous.x, previous.y);
@@ -776,6 +914,32 @@ function drawCurrentIndicators(time) {
 
 function drawBargeDestination(time) {
   if (!activeScreen) return;
+  if (currentLevelNumber === 2) {
+    const targets = [
+      { x: viewWidth * 0.78, y: viewHeight * 0.34, label: "TARGET A" },
+      { x: viewWidth * 0.78, y: viewHeight * 0.64, label: "TARGET B" },
+    ];
+    targets.forEach((target, index) => {
+      context.save();
+      context.translate(target.x, target.y);
+      context.strokeStyle = `rgba(238, 178, 103, ${0.55 + Math.sin(time * 0.004 + index) * 0.18})`;
+      context.lineWidth = 3;
+      context.setLineDash([10, 7]);
+      context.strokeRect(
+        -bargePosition.width * 0.5 - 10,
+        -bargePosition.height * 0.5 - 10,
+        bargePosition.width + 20,
+        bargePosition.height + 20
+      );
+      context.setLineDash([]);
+      context.fillStyle = "#efbc7c";
+      context.textAlign = "center";
+      context.font = "700 9px 'Segoe UI', sans-serif";
+      context.fillText(target.label, 0, bargePosition.height * 0.5 + 20);
+      context.restore();
+    });
+    return;
+  }
   const destination = getBargeDestination();
   context.save();
   context.translate(destination.x, destination.y);
@@ -917,7 +1081,8 @@ function drawCapstan() {
 function drawAnchorChains() {
   if (activeScreen !== "game") return;
   const capstan = { x: viewWidth * 0.38, y: viewHeight * 0.72 };
-  const tension = ratchetClicks / 6;
+  const ratchetLimit = currentLevelNumber === 2 ? 8 : 6;
+  const tension = ratchetClicks / ratchetLimit;
 
   context.save();
   context.lineCap = "round";
@@ -1053,12 +1218,14 @@ function drawHud() {
     context.fillStyle = "#a0c9c0";
     context.textAlign = "right";
     context.fillText(
-      ratchetClicks >= 6 ? "BARGE SECURED" : `${ratchetClicks}/6 RATCHET CLICKS`,
+      ratchetClicks >= (currentLevelNumber === 2 ? 8 : 6)
+        ? "BARGE SECURED"
+        : `${ratchetClicks}/${currentLevelNumber === 2 ? 8 : 6} RATCHET CLICKS`,
       viewWidth - padding - 10 * scale,
       panelY + 24 * scale
     );
 
-    const tension = ratchetClicks / 6;
+    const tension = ratchetClicks / (currentLevelNumber === 2 ? 8 : 6);
     context.fillStyle = "#4e7e78";
     context.fillRect(viewWidth - padding - 130 * scale, panelY + 31 * scale, 120 * scale, 3 * scale);
     context.fillStyle = tension >= 0.66 ? "#edc66b" : "#86d8c8";
@@ -1117,7 +1284,8 @@ function updateGameplayHud() {
   document.getElementById("hud-capstan").textContent =
     levelLost ? "LOCKED" : levelComplete ? "COMPLETE" : capstanActivated ? "ENGAGED" : "STANDBY";
 
-  const tension = Math.round((ratchetClicks / 6) * 100);
+  const ratchetLimit = currentLevelNumber === 2 ? 8 : 6;
+  const tension = Math.round((ratchetClicks / ratchetLimit) * 100);
   document.getElementById("hud-tension").textContent = `${tension}%`;
   document.getElementById("hud-tension-fill").style.width = `${tension}%`;
 
@@ -1131,7 +1299,7 @@ function updateGameplayHud() {
 
   document.getElementById("hud-time").textContent = formatElapsedTime();
 
-  const objectiveProgress = Math.round((ratchetClicks / 6) * 100);
+  const objectiveProgress = Math.round((ratchetClicks / ratchetLimit) * 100);
   document.getElementById("hud-progress-text").textContent = `${objectiveProgress}%`;
   document.getElementById("hud-progress-fill").style.width = `${objectiveProgress}%`;
 }
@@ -1486,7 +1654,19 @@ function startLevel(levelNumber) {
   resetBarge();
   document.getElementById("level-label").textContent = `LEVEL ${levelNumber}`;
   document.getElementById("mission-label").textContent =
-    levelNumber === 1 ? "CALM AQUEDUCT TRAINING" : "CANAL " + levelNumber;
+    levelNumber === 1 ? "CALM AQUEDUCT TRAINING" :
+    levelNumber === 2 ? "SPLIT CANAL CHALLENGE" : "CANAL " + levelNumber;
+  document.querySelector("#game-screen .objective strong").textContent =
+    levelNumber === 2 ? "SECURE BOTH TARGETS" : "REACH THE GATE";
+  if (levelNumber === 2) {
+    document.querySelector("#training-tip strong").textContent = "SPLIT CANAL";
+    document.querySelector("#training-tip span").textContent =
+      "Secure both targets. Strong currents and crossflow require angled rebounds.";
+  } else {
+    document.querySelector("#training-tip strong").textContent = "CAPSTAN TRAINING";
+    document.querySelector("#training-tip span").textContent =
+      "Move near the capstan, then press E or Space to pull the barge.";
+  }
   updatePlayerMarker();
   showScreen("game");
   playTone(260, 0.12);
@@ -1503,7 +1683,8 @@ function getCapstanPosition() {
 }
 
 function activateCapstan() {
-  if (activeScreen !== "game" || levelLost || levelComplete || ratchetClicks >= 6) return false;
+  const ratchetLimit = currentLevelNumber === 2 ? 8 : 6;
+  if (activeScreen !== "game" || levelLost || levelComplete || ratchetClicks >= ratchetLimit) return false;
   if (performance.now() - lastCapstanInteraction < 220) return false;
 
   const capstan = getCapstanPosition();
@@ -1526,7 +1707,7 @@ function activateCapstan() {
 function buildLevelGrid() {
   const levels = [
     { number: 1, name: "CALM AQUEDUCT TRAINING", unlocked: true },
-    { number: 2, name: "NIGHT CURRENT", unlocked: levelOneCompleted },
+    { number: 2, name: "SPLIT CANAL CHALLENGE", unlocked: levelOneCompleted },
     { number: 3, name: "LOCKED DISTRICT", unlocked: false },
   ];
   const grid = document.getElementById("level-grid");
@@ -1557,7 +1738,7 @@ document.querySelectorAll("[data-back]").forEach((button) => {
 });
 
 document.getElementById("retry-button").addEventListener("click", () => {
-  startLevel(1);
+  startLevel(currentLevelNumber);
 });
 
 document.getElementById("hazard-menu-button").addEventListener("click", () => {
@@ -1574,11 +1755,11 @@ document.getElementById("pause-menu-button").addEventListener("click", () => {
 });
 
 document.getElementById("replay-button").addEventListener("click", () => {
-  startLevel(1);
+  startLevel(currentLevelNumber);
 });
 
 document.getElementById("next-level-button").addEventListener("click", () => {
-  startLevel(2);
+  startLevel(Math.min(3, currentLevelNumber + 1));
 });
 
 document.getElementById("complete-menu-button").addEventListener("click", () => {
@@ -1691,9 +1872,11 @@ function updatePlayerMovement(deltaSeconds) {
 
   if (bargePosition.activated) {
     const destination = getBargeDestination();
-    if (ratchetClicks >= 6) {
-      bargePosition.x = destination.x;
-      bargePosition.y = destination.y;
+    const ratchetLimit = currentLevelNumber === 2 ? 8 : 6;
+    if (ratchetClicks >= ratchetLimit) {
+      const finalRoutePoint = getIndirectRouteStage(ratchetClicks);
+      bargePosition.x = finalRoutePoint.x;
+      bargePosition.y = finalRoutePoint.y;
       bargePosition.vx = 0;
       bargePosition.vy = 0;
       bargePosition.activated = false;
@@ -1744,7 +1927,7 @@ function updatePlayerMovement(deltaSeconds) {
       bargePosition.activated = false;
       bargePosition.x = targetX;
       bargePosition.y = targetY;
-      if (ratchetClicks >= 6) {
+      if (ratchetClicks >= (currentLevelNumber === 2 ? 8 : 6)) {
         triggerLevelComplete();
       }
     }

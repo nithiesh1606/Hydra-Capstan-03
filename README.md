@@ -60,6 +60,13 @@ Level 1 completion is reached at the sixth ratchet stage. The destination
 shows a success animation and the completion panel provides Next Level,
 Restart Level, and Main Menu controls.
 
+## Level 2: Split Canal Challenge
+
+Level 2 uses a visually distinct split-lane aqueduct with two barge targets,
+five angled bumper walls, stronger horizontal and crossflow currents, and
+three silted floodgate hazards. Eight ratchet stages guide the barge through
+the upper and lower lanes to both targets.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the project with a local static server:
