@@ -521,6 +521,7 @@ function resetBarge() {
   document.querySelector("#hazard-overlay h2").textContent = "BARGE LOST";
   document.querySelector("#hazard-overlay p").textContent =
     "The silted lock jammed the canal route.";
+  document.querySelector("#hazard-overlay .hazard-kicker").textContent = "FLOODGATE LOCK";
   document.getElementById("pause-overlay").classList.remove("active");
   document.getElementById("complete-overlay").classList.remove("active");
   document.getElementById("training-tip").classList.remove("dismissed");
@@ -738,6 +739,21 @@ function triggerLevelComplete() {
   playTone(330, 0.28);
 }
 
+function triggerGameOver(reason, detail) {
+  if (levelLost || levelComplete) return;
+  levelLost = true;
+  gamePaused = false;
+  bargePosition.activated = false;
+  bargePosition.vx = 0;
+  bargePosition.vy = 0;
+  pressedKeys.clear();
+  document.querySelector("#hazard-overlay .hazard-kicker").textContent = reason;
+  document.querySelector("#hazard-overlay h2").textContent = "GAME OVER";
+  document.querySelector("#hazard-overlay p").textContent = detail;
+  document.getElementById("hazard-overlay").classList.add("active");
+  playTone(62, 0.42);
+}
+
 function triggerFloodgateLoss() {
   if (levelLost) return;
   if (currentLevelNumber === 2) {
@@ -752,12 +768,7 @@ function triggerFloodgateLoss() {
     playTone(78, 0.18);
     return;
   }
-  levelLost = true;
-  bargePosition.activated = false;
-  bargePosition.vx = 0;
-  bargePosition.vy = 0;
-  document.getElementById("hazard-overlay").classList.add("active");
-  playTone(62, 0.42);
+  triggerGameOver("FLOODGATE LOCK", "The barge collided with a dangerous silted lock.");
 }
 
 function getCurrentZones() {
@@ -1919,15 +1930,7 @@ function render(time) {
       !gamePaused && !levelLost && !levelComplete) {
     levelTwoElapsed += deltaSeconds;
     if (levelTwoTimeLimit - levelTwoElapsed - levelTwoPenaltySeconds <= 0) {
-      levelLost = true;
-      bargePosition.activated = false;
-      bargePosition.vx = 0;
-      bargePosition.vy = 0;
-      document.getElementById("hazard-overlay").classList.add("active");
-      document.querySelector("#hazard-overlay h2").textContent = "TIME EXPIRED";
-      document.querySelector("#hazard-overlay p").textContent =
-        "The split lock cycle closed before both barges cleared.";
-      playTone(62, 0.42);
+      triggerGameOver("COUNTDOWN EXPIRED", "The split lock cycle closed before both barges cleared.");
     }
   }
   chainPulse = Math.sin(time * (capstanActivated ? 0.012 : 0.004)) *
@@ -2112,6 +2115,10 @@ document.getElementById("hazard-menu-button").addEventListener("click", () => {
   showScreen("menu");
 });
 
+document.getElementById("loss-levels-button").addEventListener("click", () => {
+  showScreen("levels");
+});
+
 document.getElementById("resume-button").addEventListener("click", () => {
   resumeGame();
 });
@@ -2132,6 +2139,10 @@ document.getElementById("next-level-button").addEventListener("click", () => {
 
 document.getElementById("complete-menu-button").addEventListener("click", () => {
   showScreen("menu");
+});
+
+document.getElementById("victory-levels-button").addEventListener("click", () => {
+  showScreen("levels");
 });
 
 document.getElementById("sound-button").addEventListener("click", (event) => {

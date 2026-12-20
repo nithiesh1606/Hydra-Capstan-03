@@ -81,6 +81,11 @@ Level 2 now tracks each barge independently from 0% to 100%. The Level 2
 completion screen appears only after both targets are secured, and includes
 total completion time, Restart Level, and Main Menu actions.
 
+Victory and failure states are centralized. Level 1 wins when its barge reaches
+the destination; Level 2 wins when both barges are secured. Floodgate collisions
+and Level 2 countdown expiry open a game-over screen. End-state panels provide
+Restart, Level Select, Next Level when available, and Main Menu navigation.
+
 Level 2 also includes moving floodgate locks with timed safe passages and
 closing warnings. A 90-second countdown and stronger current pulses require
 careful capstan timing. Closed-lock impacts add a five-second penalty instead
